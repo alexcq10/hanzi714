@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Three Lamps pool</title>
+<meta name="claude:search" content="A 3D eight-ball pool game for phones, called Three Lamps. Drag to aim, set spin on the cue ball, pull the cue back and shoot. Play the computer at three strengths, two players on one phone, or solo practice. Realistic table under three lamps in a dark club hall, with true ball physics. Also: billiards, snooker-style, 8-ball game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0706">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon-192.png"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="table" aria-label="Pool table"></canvas>
+
+<header id="top" hidden>
+  <section class="plate" id="p0"><b></b><span class="chips"></span></section>
+  <button id="menuBtn" aria-label="Menu"><i></i><i></i><i></i></button>
+  <section class="plate" id="p1"><b></b><span class="chips"></span></section>
+</header>
+<p id="say" role="status"></p>
+
+<div id="controls" hidden>
+  <button id="spin" aria-label="Spin: where the cue strikes the ball"><i></i></button>
+  <button id="view">Overhead</button>
+  <div id="power" role="slider" tabindex="0" aria-label="Shot power: pull down, let go to shoot" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div id="fill"></div><div id="stick"></div><span>Pull</span>
+  </div>
+</div>
+
+<div id="spinPad" class="sheet" hidden>
+  <div class="card"><h2>Where the cue hits</h2>
+    <div id="bigBall"><i></i></div>
+    <p id="spinName">Centre</p>
+    <div class="row"><button id="spinZero">Centre</button><button id="spinDone" class="main">Done</button></div>
+  </div>
+</div>
+
+<main id="menu" class="sheet">
+  <div class="title"><h1>Three Lamps</h1><p id="result">Eight-ball in the back hall</p></div>
+  <div class="card">
+    <button id="resume" class="main" hidden>Carry on</button>
+    <div class="play"><button id="goCpu" class="main">Play the computer</button>
+      <fieldset id="level"><legend>Computer strength</legend>
+        <label><input type="radio" name="level" id="lv-easy" value="easy">Easy</label><label><input type="radio" name="level" id="lv-steady" value="steady">Steady</label><label><input type="radio" name="level" id="lv-sharp" value="sharp">Sharp</label></fieldset></div>
+    <div class="row"><button id="goTwo">Two players</button><button id="goSolo">Practice</button></div>
+    <details><summary>Settings</summary>
+      <fieldset id="cloth"><legend>Cloth</legend><label><input type="radio" name="cloth" id="cl-green" value="green">Green</label><label><input type="radio" name="cloth" id="cl-blue" value="blue">Blue</label><label><input type="radio" name="cloth" id="cl-burgundy" value="burgundy">Burgundy</label></fieldset>
+      <fieldset id="guide"><legend>Aiming line</legend><label><input type="radio" name="guide" id="gd-full" value="full">Full</label><label><input type="radio" name="guide" id="gd-short" value="short">Short</label><label><input type="radio" name="guide" id="gd-off" value="off">Off</label></fieldset>
+      <label class="tick"><input type="checkbox" id="sound">Sound</label>
+      <label class="tick"><input type="checkbox" id="buzz">Vibration</label>
+      <label class="tick"><input type="checkbox" id="fps">Show frame rate</label>
+    </details>
+  </div>
+</main>
+<output id="meter" hidden></output>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

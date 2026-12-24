@@ -5,3 +5,5 @@ writing practice, tone sandhi drills and a Trip to China phrasebook. Installable
 and it works offline once opened.
 
 Open it at https://alexcq10.github.io/hanzi714/
+
+Also here: [Three Lamps](pool/), a separate eight-ball pool game for phones.
