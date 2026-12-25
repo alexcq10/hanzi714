@@ -39,4 +39,4 @@ Graphics tiers are at the top of `src/render/renderer.js`. The first launch pick
 
 ## Credits
 
-[three.js](https://threejs.org) (MIT). Alegreya, Alegreya Sans and Ma Shan Zheng (SIL Open Font License, see `fonts/OFL.txt`). Stroke data for the six characters comes from [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) by way of hanzi-writer-data (Arphic Public License, see `assets/ARPHICPL.TXT`). Everything else was made for this game.
+[three.js](https://threejs.org) (MIT). Alegreya, Alegreya Sans and Ma Shan Zheng (SIL Open Font License, see `fonts/OFL.txt`). Stroke data for the six characters comes from [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) by way of hanzi-writer-data (Arphic Public License, see `assets/glyphs-LICENSE.txt`). Everything else was made for this game.
