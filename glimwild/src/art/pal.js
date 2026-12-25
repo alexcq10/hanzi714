@@ -18,6 +18,12 @@ export const P = {
   shade:  ['#08060f', '#18112c', '#2e2148', '#523a78', '#8767b0', '#c7aee2'],
   skin:   ['#4a2228', '#a25a46', '#df9a72', '#f8c8a0', '#ffe4ca', '#fff4e6'],
   tan:    ['#2e161c', '#6c3a30', '#a8684a', '#d29a70', '#eec49a', '#fbe4c4'],
+  brick:  ['#2a1218', '#5a2a2a', '#8c4436', '#b5654a', '#d68f6a', '#eebd94'],
+  slate:  ['#121a2e', '#26344e', '#3d5270', '#5c7896', '#8aa6bc', '#c0d4dc'],
+  asph:   ['#14141f', '#262838', '#363a4c', '#474b60', '#62677e', '#8a90a4'],
+  neon:   ['#3c0a3a', '#8a1466', '#ff3d8a', '#ff7ab8', '#ffc2e0', '#fff0f8'],
+  cyan:   ['#062a3a', '#0d6a7a', '#1fc4d0', '#7af4ee', '#cffffa', '#f4ffff'],
+  lav:    ['#2a1f52', '#53408c', '#8068c0', '#a894dc', '#cfc2f0', '#f0eafc'],
   umber:  ['#1c0e16', '#42222a', '#744238', '#a0644c', '#c58c6c', '#e6bc98'],
 };
 export const RAMPS = Object.keys(P);
