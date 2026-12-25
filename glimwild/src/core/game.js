@@ -9,7 +9,7 @@ import { Focus, panel, text, width, wrap, LH } from '../ui/kit.js';
 import { icon, hasIcon } from '../ui/icons.js';
 import { P } from '../art/pal.js';
 import { GLIMS, ITEMS, MOVES } from '../data/dex.js';
-import { gain, makeGlim, nameOf } from '../battle/logic.js';
+import { gain, makeGlim, nameOf, xpFor } from '../battle/logic.js';
 import { Story } from '../data/script.js';
 import { Battle, Evolve } from '../battle/scene.js';
 import { Menu, LampMenu, ShopMenu, LearnMenu, PickMenu } from '../ui/menus.js';
@@ -50,7 +50,11 @@ export class Game {
   own(gl) { const S = this.S; S.dex[gl.id] = 2; if (S.party.length < 4) { S.party.push(gl); return 'party'; } S.box.push(gl); return 'box'; }
   give(id, n = 1, quiet) { const S = this.S; S.items[id] = (S.items[id] || 0) + n; if (!quiet) this.toast(`${ITEMS[id].name}${n > 1 ? ' ×' + n : ''}`, id, 1.8); }
   healAll() { for (const q of this.S.party) { q.hp = q.max; q.st = null; } this.S.hp = this.S.maxHp; }
-  fieldXp(n) { const l = this.lead(); if (!l) return; for (const q of this.S.party) { if (q.hp <= 0) continue; const r = gain(q, Math.ceil(q === l ? n : n * 0.5)); if (r.ups) { this.audio.sfx('level'); this.toast(`${nameOf(q)} grew to level ${q.lv}!`, 'star'); } this.pend(q, r); } }
+  /** Learners behind the pace of the story catch up quickly; those far ahead slow down. Keeps any order of temples fair. */
+  pull(q) { const d = (this.S.flags.ended ? 44 : [11, 17, 23, 29, 34][this.tier()]) - q.lv; return d > 0 ? Math.min(3, 1 + d * 0.24) : Math.max(0.45, 1 / (1 - d * 0.1)); }
+  /** A big moment, worth about n levels to everyone. */
+  milestone(n) { for (const q of this.S.party) { const r = gain(q, Math.ceil((xpFor(q.lv + 1) - xpFor(q.lv)) * n * Math.min(1.8, this.pull(q)))); if (r.ups) this.toast(`${nameOf(q)} grew to level ${q.lv}!`, 'star'); this.pend(q, r); } this.audio.sfx('level'); }
+  fieldXp(n) { const l = this.lead(); if (!l) return; for (const q of this.S.party) { if (q.hp <= 0) continue; const r = gain(q, Math.ceil((q === l ? n : n * 0.7) * this.pull(q))); if (r.ups) { this.audio.sfx('level'); this.toast(`${nameOf(q)} grew to level ${q.lv}!`, 'star'); } this.pend(q, r); } }
   pend(q, r) { if (r.learn.length) q.pl = [...(q.pl || []), ...r.learn]; if (r.evo) q.pe = r.evo; }
   /** New moves and changes that built up; shown when things are calm. */
   async settle() { for (const q of [...this.S.party]) { if (q.pe && q.hp > 0) { const to = q.pe; q.pe = null; const mv = await new Promise(ok => { const e = new Evolve(this, q, to); e.res = ok; this.push(e); }); this.S.dex[to] = 2; if (mv.length) q.pl = [...(q.pl || []), ...mv]; } while (q.pl?.length) { const m = q.pl.shift(); if (q.moves.includes(m)) continue; if (q.moves.length < 4) { q.moves.push(m); this.audio.sfx('level'); await this.say(q.id, `${nameOf(q)} learned ${MOVES[m].name}!`, { name: nameOf(q) }); } else await new Promise(ok => { const s = new LearnMenu(this, q, m); s.res = ok; this.push(s); }); } } }

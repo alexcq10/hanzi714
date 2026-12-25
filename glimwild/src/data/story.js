@@ -69,7 +69,7 @@ function indoors(g, id) {
   const st = g.story, S = g.S, [town, home] = id.split(':'), T = (o, run) => ({ dir: 'd', ...o, use: st.talk((q, f, n) => run(g, f, n)) }); switch (home) {
     case 'home': return [T({ ...at(6, 3), look: 'gran', id: 'gran', when: () => !S.flags.starter || S.flags.blade }, (g, f, n) => st.gran(f, n))];
     case 'lab': return [T({ ...at(7, 4), look: 'oriel', id: 'oriel' }, (g, f, n) => st.oriel(f, n)), T({ ...at(4, 5), look: 'wren', id: 'wren', dir: 'r', when: () => S.flags.labOpen && !S.flags.starter }, g => g.say('wren', 'Go on, pick. Oriel said you go first. Oriel is very fair and very slow.'))];
-    case 'lodge': return [T({ ...at(6, 2), look: 'keeper', id: 'keeper', far: 1 }, (g, f, n) => st.lodge(f, n))]; case 'shop': return [T({ ...at(5, 1), look: 'shop', id: 'shop' }, (g, f, n) => st.shop(f, town))];
+    case 'lodge': return [T({ ...at(6, 2), look: 'keeper', id: 'keeper', far: 1 }, (g, f, n) => st.lodge(f, n))]; case 'shop': return [T({ ...at(5, 2), look: 'shop', id: 'shop' }, (g, f, n) => st.shop(f, town))];
     case 'baker': return [T({ ...at(4, 2), look: 'woman', name: 'Marta', id: 'baker' }, (g, f, n) => st.baker(n))]; case 'farm': return [T({ ...at(6, 2), look: 'farmer', name: 'Farmer Odo', id: 'odo', wander: 12 }, (g, f, n) => st.farm(n))];
     case 'captain': return [T({ ...at(5, 3), look: 'sailor', name: 'Captain Isbel', id: 'isbel' }, (g, f, n) => st.letter(n))]; case 'nets': return [T({ ...at(5, 3), look: 'elder', name: 'Netty', id: 'netty' }, (g, f, n) => st.nets(n))];
     case 'smith': return [T({ ...at(4, 2), look: 'smith', name: 'Hessa', id: 'hessa' }, (g, f, n) => st.smith(n))]; case 'dancer': return [T({ ...at(5, 3), look: 'girl', name: 'Sil', id: 'sil' }, (g, f, n) => st.dancer(n))];
