@@ -19,7 +19,7 @@ export class Focus {
     const cur = this.prev.find(q => q.id === this.id); for (const [k, dx, dy] of [['mup', 0, -1], ['mdown', 0, 1], ['mleft', -1, 0], ['mright', 1, 0]]) if (cur && I.take(k)) { let b = null, bd = 1e9; const cx = cur.x + cur.w / 2, cy = cur.y + cur.h / 2; for (const q of this.prev) { if (q === cur || q.off) continue; const ax = q.x + q.w / 2 - cx, ay = q.y + q.h / 2 - cy, f = ax * dx + ay * dy, s = Math.abs(ax * dy) + Math.abs(ay * dx); if (f < 3) continue; const over = dx ? !(q.y + q.h <= cur.y + 1 || q.y >= cur.y + cur.h - 1) : !(q.x + q.w <= cur.x + 1 || q.x >= cur.x + cur.w - 1); const d = f + s * (over ? 0.4 : 2.4); if (d < bd) { bd = d; b = q; } } if (b) { this.id = b.id; this.g.audio.sfx('move'); } }
     if (I.take('a') && cur) this.go = this.id; }
   /** Registers a target; returns true on the frame it is chosen. */
-  btn(id, x, y, w, h, o = {}) { this.items.push({ id, x, y, w, h, ...o }); if (this.locked) return false; let hit = false; if (this.g.input.tap(x, y, w, h)) { this.id = id; hit = true; } if (this.go === id) { this.go = null; hit = true; } if (hit && !o.quiet) this.g.audio.sfx(o.off ? 'no' : o.snd || 'ok'); return hit && !o.off; }
+  btn(id, x, y, w, h, o = {}) { this.items.push({ id, x, y, w, h, ...o }); if (this.locked) return false; let hit = false; const c = o.cy, ty = c ? Math.max(y, c[0]) : y, tb = c ? Math.min(y + h, c[1]) : y + h; if (tb > ty && this.g.input.tap(x, ty, w, tb - ty)) { this.id = id; hit = true; } if (this.go === id) { this.go = null; hit = true; } if (hit && !o.quiet) this.g.audio.sfx(o.off ? 'no' : o.snd || 'ok'); return hit && !o.off; }
   is(id) { return this.id === id && !this.locked; }
 }
 /** Standard button look. */
@@ -29,3 +29,11 @@ export function button(F, g, id, x, y, w, h, label, o = {}) {
 }
 /** The little pointing hand beside a focused row. */
 export function cursor(g, x, y, t) { const d = Math.sin(t * 8) > 0 ? 1 : 0; g.fillStyle = P.ink[0]; g.fillRect(x - 1 + d, y - 1, 5, 9); g.fillStyle = P.gold[4]; for (let i = 0; i < 4; i++) g.fillRect(x + i + d, y + i, 1, 7 - i * 2); }
+
+/** A list that slides under your thumb and follows the cursor. */
+export class Scroll {
+  constructor() { this.y = 0; this.v = 0; this.max = 0; }
+  begin(game, F, g, x, y, w, h, total) { this.box = [x, y, w, h]; this.max = Math.max(0, total - h); const I = game.input, p = I.pointer; if (p && p.x >= x && p.x < x + w && p.y >= y && p.y < y + h || this.grab && p) { this.grab = 1; this.y -= I.drag || 0; this.v = -(I.drag || 0) * 0.6 + this.v * 0.4; } else { this.grab = 0; this.y += this.v; this.v *= 0.88; if (Math.abs(this.v) < 0.1) this.v = 0; } const it = F.prev.find(q => q.id === F.id); if (it && it.cy && this.last !== F.id && !this.grab) { if (it.y < y) this.y -= y - it.y + 4; else if (it.y + it.h > y + h) this.y += it.y + it.h - y - h + 4; } this.last = F.id; this.y = Math.max(0, Math.min(this.max, this.y)); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); return Math.round(-this.y); }
+  end(g) { g.restore(); if (this.max > 0) { const [x, y, w, h] = this.box, n = Math.max(10, Math.round(h * h / (h + this.max))); g.fillStyle = P.ink[2]; g.fillRect(x + w - 2, y, 2, h); g.fillStyle = P.gold[3]; g.fillRect(x + w - 2, y + Math.round((h - n) * this.y / this.max), 2, n); } }
+  get cy() { return [this.box[1], this.box[1] + this.box[3]]; }
+}

@@ -32,7 +32,7 @@ void main(){
   if(wet>0.) c=mix(c,c*vec3(.74,.84,1.02),wet);
   c=mix(c,vec3(1.),flash);
   if(mono>0.){ float l=dot(c,vec3(.3,.55,.15)); c=mix(c,vec3(l*.72,l*.70,l*.95)+.02,mono); }
-  if(quant>.5) c=pal(c+B*.055*(1.-step(.99,min(amb.r,min(amb.g,amb.b)))*step(cloud+fog+flash,.001)*step(lum,.01)*(1.-step(.01,wet+mono))));
+  if(quant>.5) c=pal(c+B*.03*(1.-step(.99,min(amb.r,min(amb.g,amb.b)))*step(cloud+fog+flash,.001)*step(lum,.01)*(1.-step(.01,wet+mono))));
   if(iris<1.5){ float d=length((px-irisp.xy)); float R=iris*irisp.z; if(d>R) c=vec3(.043,.039,.086); else if(d>R-3.) c=vec3(1.,.89,.5); }
   c=mix(c,fadec,step(.001,fade)*step(B+.5,fade));
   vec4 u=texture(ui,uv); c=c*(1.-u.a)+u.rgb; o=vec4(c,1.);

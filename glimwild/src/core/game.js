@@ -28,7 +28,7 @@ export class Game {
   // ── loop ──
   frame(dt) {
     this.input.poll(dt); if (this.tr) { const t = this.tr; t.t += dt; if (!t.mid && t.t >= t.d) { t.mid = 1; t.fn(); t.t = t.d; } if (t.t >= t.d * 2 + 0.05) { this.tr = null; t.ok(); } }
-    const top = this.top; if (this.tr) { this.input.hit.clear(); this.input.taps.length = 0; } for (const s of this.scenes) if (s === top) s.update(dt); else s.ambient?.(dt); for (const q of this.toasts) q.t += dt; this.toasts = this.toasts.filter(q => q.t < q.d); this.input.end(); this.draw(dt);
+    const top = this.top; if (this.tr) { this.input.hit.clear(); this.input.taps.length = 0; } for (const s of this.scenes) if (s === top) s.update(dt); else s.ambient?.(dt); for (const q of this.toasts) q.t += dt; this.toasts = this.toasts.filter(q => q.t < q.d); this.draw(dt); this.input.end();
   }
   draw(dt) {
     const s = this.scr; s.begin(); let i = this.scenes.length - 1; while (i > 0 && !this.scenes[i].opaque) i--; for (; i < this.scenes.length; i++) this.scenes[i]?.draw(s); this.drawToasts(s.ui, s);
@@ -41,7 +41,7 @@ export class Game {
   say(who, s, o) { return new Promise(ok => { const d = new Dialog(this, who, s, o); d.res = ok; this.push(d); }); }
   ask(who, s, opts, o = {}) { return this.say(who, s, { ...o, ask: opts }); }
   toast(s, ic, d = 2.6) { if (this.toasts.some(q => q.s === s)) return; this.toasts.push({ s, ic, t: 0, d }); if (this.toasts.length > 3) this.toasts.shift(); }
-  drawToasts(g, s) { let y = s.h - 12 - s.in.b - (this.top?.toastY?.() || 0); for (const q of [...this.toasts].reverse()) { const L = wrap(q.s, Math.min(210, s.w - 60 - s.in.l - s.in.r)), w = Math.max(...L.map(l => width(l))) + (q.ic ? 32 : 18), h = L.length * LH + 9, k = q.t < 0.2 ? ease.out(q.t / 0.2) : q.t > q.d - 0.25 ? (q.d - q.t) / 0.25 : 1; y -= Math.round(h * k); const x = (s.w - w) >> 1; if (k < 0.3) continue; panel(g, x, y, w, h, 'plain'); if (q.ic) { const id = q.ic.startsWith('type:') ? q.ic.slice(5) : q.ic; if (hasIcon(id)) { const c = icon(id); g.drawImage(c, x + 8, y + (h - c.height >> 1)); } } L.forEach((l, i) => text(g, l, x + (q.ic ? 24 : 9), y + 6 + i * LH, P.cream[5])); y -= 3; } }
+  drawToasts(g, s) { const f = this.field, nar = s.w < 250, menu = this.top !== f; let y = 5 + s.in.t + (nar && !menu ? 46 : 0) + (f?.hud.ban && !menu ? Math.round(s.h * 0.2) + 22 : 0); for (const q of this.toasts) { const room = Math.min(210, (nar ? s.w : s.w - 150 - s.hudR) - 40 - s.in.l - s.in.r), L = wrap(q.s, room), w = Math.max(...L.map(l => width(l))) + (q.ic ? 32 : 18), h = L.length * LH + 9, k = q.t < 0.2 ? ease.out(q.t / 0.2) : q.t > q.d - 0.25 ? clamp((q.d - q.t) / 0.25) : 1, Y = Math.round(y - (1 - k) * (h + 6)), x = ((s.w - w) >> 1) + (nar ? 0 : (s.in.l - s.in.r - s.hudR + 40) >> 1); if (k > 0.05) { panel(g, x, Y, w, h, 'plain'); if (q.ic) { const id = q.ic.startsWith('type:') ? q.ic.slice(5) : q.ic; if (hasIcon(id)) { const c = icon(id); g.drawImage(c, x + 8, Y + (h - c.height >> 1)); } } L.forEach((l, i) => text(g, l, x + (q.ic ? 24 : 9), Y + 6 + i * LH, P.cream[5])); } y += Math.round((h + 3) * k); } }
   // ── the party ──
   lead() { return this.S.party.find(q => q.hp > 0) || null; }
   tier() { const n = Object.keys(this.S.beacons).filter(k => k !== 'spire').length; return n; }

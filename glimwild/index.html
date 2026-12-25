@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glimwild</title>
+<meta name="claude:search" content="Glimwild, an original open world pixel art adventure game: befriend 35 creatures called Glims, fight timed turn-based battles, explore a large map with puzzle temples, guardians, side errands, day and night. Plays with touch, keyboard or gamepad.">
+<meta name="description" content="An open world pixel adventure. Befriend Glims, relight four beacons, and find out what the dark wanted.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0a16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div id="safe" aria-hidden="true"></div>
+<main id="stage">
+  <div id="screen"><canvas id="view" aria-label="Glimwild game screen" role="img"></canvas></div>
+  <div id="pad">
+    <div id="left"><div id="stick"><i id="nub"></i></div></div>
+    <div id="right">
+      <button id="act" data-k="a" aria-label="A: swing, talk, choose"><b>A</b></button>
+      <button id="art" data-k="b" aria-label="B: call on a Glim, go back"><i></i></button>
+      <button id="roll" data-k="r" data-i="gust" aria-label="Roll"><i></i></button>
+    </div>
+    <div id="tools">
+      <button data-k="q" data-i="team" aria-label="Next Glim"><i></i></button>
+      <button data-k="map" data-i="map" aria-label="Map"><i></i></button>
+      <button data-k="m" data-i="bag" aria-label="Menu"><i></i></button>
+    </div>
+  </div>
+</main>
+<div id="boot"><div class="lamp"></div><p>Lighting the lamps</p></div>
+<noscript>Glimwild needs JavaScript.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

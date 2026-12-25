@@ -36,7 +36,7 @@ export class Player extends Ent {
     this.safeT = (this.safeT || 0) - dt; if (this.safeT < 0 && !this.ride && f.map.under(this) === '.' && !f.nearHazard(this)) { this.safe = [this.x, this.y]; this.safeT = 0.25; }
     if (!this.ride && !this.air) { const u = f.map.under(this); if (u === '_' || u === 'L' || u === '~') { this.fallIn(u); return; } } if (this.ride && f.map.under(this) !== '~') this.ride = false;
     // buttons
-    if (I.take('a') && !this.noA) { const u = !fight || !this.combo ? f.usable() : null; if (u && !(fight && u.label === 'Talk')) { this.state = 'walk'; this.hold = 0; u.use(this); return; } if (this.ride) { f.sfx('no'); } else this.swing(); }
+    if (I.take('a') && !this.noA) { const u = !fight || !(this.comboT > 0) ? f.usable() : null; if (u && !(fight && u.label === 'Talk')) { this.state = 'walk'; this.hold = 0; u.use(this); return; } if (this.ride) { f.sfx('no'); } else this.swing(); }
     if (I.down('a') && !this.ride && S.flags.blade) { this.hold += dt; if (this.hold > 0.42 && this.state === 'walk') { this.set('charge'); f.sfx('charge'); this.full = 0; } if (this.state === 'charge') { if (!this.full && this.hold > 0.85) { this.full = 1; f.sfx('lantern'); f.ring(this.x, this.y - 10, 'gold'); } if (R() < 0.5) f.part(this.x + R.range(-12, 12), this.y - R.range(0, 24), 0, -20, 0.4, P.gold[this.full ? 5 : 3], 1); } } else { if (this.state === 'charge') { if (this.full) { this.set('spin', 0.34); this.hitN = new Set(); f.sfx('spin'); this.inv = Math.max(this.inv, 0.3); } else this.state = 'walk'; } this.hold = 0; }
     if (I.take('b')) useArt(this); if (I.take('r')) this.roll(ix, iy);
   }

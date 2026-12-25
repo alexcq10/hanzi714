@@ -19,10 +19,11 @@ export class Over {
   obj(tx, ty) { return this.w.inb(tx, ty) ? this.w.o[this.w.id(tx, ty)] : 0; }
   wetAt(tx, ty) { if (!this.w.inb(tx, ty)) return true; const i = this.w.id(tx, ty); return this.w.t[i] <= T.WATER && !this.ice.has(i); }
   lv(tx, ty) { return this.w.inb(tx, ty) ? this.w.h[this.w.id(tx, ty)] : 0; }
+  sealed(tx, ty) { return this.shut && ty < POI.gate.y - 2 && this.w.inb(tx, ty) && this.w.reg[this.w.id(tx, ty)] === 7; }
   hits(a, x, y) {
     const w = this.w, x0 = x - a.bw / 2, x1 = x + a.bw / 2 - 0.01, y0 = y - a.bh, y1 = y - 0.01, cx = Math.floor(a.x / 16), cy = Math.floor((a.y - 3) / 16), ci = w.inb(cx, cy) ? w.id(cx, cy) : 0, L = w.h[ci], st = w.o[ci] === O.STAIRS;
     for (let ty = Math.floor(y0 / 16); ty <= Math.floor(y1 / 16); ty++) for (let tx = Math.floor(x0 / 16); tx <= Math.floor(x1 / 16); tx++) {
-      if (tx < 1 || ty < 1 || tx >= this.W - 1 || ty >= this.H - 1) return true; const i = w.id(tx, ty), o = w.o[i], r = SOLID[o]; if (r && !(a.fly && LOW.has(o)) && !(a.air && LOW.has(o)) && x1 > tx * 16 + r[0] && x0 < tx * 16 + r[2] && y1 > ty * 16 + r[1] && y0 < ty * 16 + r[3]) return true;
+      if (tx < 1 || ty < 1 || tx >= this.W - 1 || ty >= this.H - 1) return true; if (this.shut && this.sealed(tx, ty)) return true; const i = w.id(tx, ty), o = w.o[i], r = SOLID[o]; if (r && !(a.fly && LOW.has(o)) && !(a.air && LOW.has(o)) && x1 > tx * 16 + r[0] && x0 < tx * 16 + r[2] && y1 > ty * 16 + r[1] && y0 < ty * 16 + r[3]) return true;
       if (a.fly) continue; const wet = w.t[i] <= T.WATER && !this.ice.has(i); if (!a.air) { if (wet !== !!a.ride) return true; } if (o !== O.STAIRS && w.face(tx, ty) && !a.air) return true; if (w.h[i] !== L && o !== O.STAIRS && !st && !a.air) return true; if (a.air && w.h[i] > L) return true;
     } return false;
   }
