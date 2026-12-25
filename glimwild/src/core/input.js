@@ -4,11 +4,11 @@ const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Arrow
 const PAD = { 0: 'a', 1: 'b', 2: 'r', 3: 'q', 4: 'q', 5: 'q', 6: 'r', 7: 'r', 8: 'map', 9: 'm', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
 export class Input {
   constructor(scr) {
-    this.scr = scr; this.held = new Set(); this.hit = new Set(); this.taps = []; this.stick = { x: 0, y: 0, on: false }; this.dir = { x: 0, y: 0 }; this.device = matchMedia('(pointer:coarse)').matches ? 'touch' : 'key'; this.rep = {}; this.padOld = {}; this.onAny = null; this.pointer = null;
+    this.scr = scr; this.held = new Set(); this.hit = new Set(); this.taps = []; this.downs = []; this.stick = { x: 0, y: 0, on: false }; this.dir = { x: 0, y: 0 }; this.device = matchMedia('(pointer:coarse)').matches ? 'touch' : 'key'; this.rep = {}; this.padOld = {}; this.onAny = null; this.pointer = null;
     addEventListener('keydown', e => { const k = KEYS[e.code]; if (!k || e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); if (e.repeat) return; this.set('key'); this.press(k); });
     addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) this.held.delete(k); }); addEventListener('blur', () => { this.held.clear(); this.stick.x = this.stick.y = 0; });
     const pt = e => { const r = scr.el.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * scr.w, y: (e.clientY - r.top) / r.height * scr.h }; };
-    scr.el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') this.set('touch'); this.pointer = { ...pt(e), sy: pt(e).y, id: e.pointerId, moved: 0 }; this.onAny?.(); });
+    scr.el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') this.set('touch'); this.downs.push(pt(e)); this.pointer = { ...pt(e), sy: pt(e).y, id: e.pointerId, moved: 0 }; this.onAny?.(); });
     scr.el.addEventListener('pointermove', e => { const q = this.pointer; if (!q || q.id !== e.pointerId) return; const n = pt(e); q.moved += Math.hypot(n.x - q.x, n.y - q.y); this.drag = (this.drag || 0) + n.y - q.y; this.dragX = (this.dragX || 0) + n.x - q.x; q.x = n.x; q.y = n.y; });
     const up = e => { const q = this.pointer; if (!q || q.id !== e.pointerId) return; if (e.type === 'pointerup' && q.moved < 9) this.taps.push({ x: q.x, y: q.y }); this.pointer = null; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
@@ -25,5 +25,5 @@ export class Input {
   take(k) { return this.hit.delete(k); }
   down(k) { return this.held.has(k); }
   tap(x, y, w, h) { const i = this.taps.findIndex(t => t.x >= x && t.y >= y && t.x < x + w && t.y < y + h); if (i < 0) return false; this.taps.splice(i, 1); return true; }
-  end() { this.hit.clear(); this.taps.length = 0; this.drag = 0; this.dragX = 0; }
+  end() { this.hit.clear(); this.taps.length = 0; this.downs.length = 0; this.drag = 0; this.dragX = 0; }
 }

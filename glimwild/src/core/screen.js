@@ -16,7 +16,7 @@ void main(){
   vec2 px=floor(vec2(v.x,1.-v.y)*res), uv=(px+.5)/res, wp=px+cam; float B=by(wp);
   vec4 m=texture(mk,uv); vec2 off=vec2(0.);
   if(heat>0.) off.x=floor(sin(wp.y*.35+t*5.)*heat+.5);
-  vec3 c=texture(sc,uv+off/res).rgb;
+  vec3 c=texture(sc,uv+off/res).rgb; float out_=step(distance(c,vec3(.0431,.0392,.0863)),.008);
   if(m.r>.5){
     float row=floor(wp.y/3.), dr=t*(5.+3.*h(vec2(row,3.)))*(h(vec2(row,9.))>.5?1.:-1.);
     float g=n(vec2((wp.x+dr)/9.,row*.7+floor(t*1.3)*.13)); vec3 c0=c;
@@ -28,7 +28,7 @@ void main(){
   if(cloud>0.){ float s=n((wp+wind*t)/86.)*.65+n((wp+wind*t*1.2)/34.)*.35; c*=1.-cloud*step(.54,s+B*.07); }
   vec3 L=texture(li,uv).rgb; vec3 lq=floor(L*9.+B*.9+.5)/9.; float lum=max(lq.r,max(lq.g,lq.b));
   vec3 day=max(amb,min(vec3(1.),amb+lq*1.25)); c=c*day+lq*lq*.16*(1.-min(1.,dot(amb,vec3(.34))*.8));
-  if(fog>0.){ float f=n((wp+vec2(t*9.,t*2.))/vec2(70.,26.))*.6+n((wp-vec2(t*6.,0.))/vec2(31.,13.))*.4; float a=smoothstep(.38,.78,f)*fog; a=floor(a*5.+B+.5)/5.; c=mix(c,fogc*max(day,vec3(.35)),clamp(a,0.,.85)); }
+  if(fog>0.){ float f=n((wp+vec2(t*9.,t*2.))/vec2(70.,26.))*.6+n((wp-vec2(t*6.,0.))/vec2(31.,13.))*.4; float a=smoothstep(.38,.78,f)*fog; a=floor(a*5.+B+.5)/5.*(1.-out_); c=mix(c,fogc*max(day,vec3(.35)),clamp(a,0.,.85)); }
   if(wet>0.) c=mix(c,c*vec3(.74,.84,1.02),wet);
   c=mix(c,vec3(1.),flash);
   if(mono>0.){ float l=dot(c,vec3(.3,.55,.15)); c=mix(c,vec3(l*.72,l*.70,l*.95)+.02,mono); }
