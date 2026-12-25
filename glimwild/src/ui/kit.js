@@ -29,7 +29,7 @@ export function button(F, g, id, x, y, w, h, label, o = {}) {
   const col = o.off ? P.ink[4] : on ? P.umber[0] : P.cream[5]; if (label) { if (o.al === 'l') text(g, label, x + (o.pad || 6), y + (h - 7 >> 1), col); else text(g, label, x + (w >> 1), y + (h - 7 >> 1), col, { al: 'c' }); } return hit;
 }
 /** The little pointing hand beside a focused row. */
-export function cursor(g, x, y, t) { const d = Math.sin(t * 8) > 0 ? 1 : 0; g.fillStyle = P.ink[0]; g.fillRect(x - 1 + d, y - 1, 5, 9); g.fillStyle = P.gold[4]; for (let i = 0; i < 4; i++) g.fillRect(x + i + d, y + i, 1, 7 - i * 2); }
+export function cursor(g, x, y, t) { const d = Math.sin(t * 8) > 0 ? 1 : 0; g.fillStyle = P.ink[0]; for (let i = -1; i < 5; i++) g.fillRect(x + i + d, y + Math.max(i, 0) - 1, 1, 9 - Math.max(i, 0) * 2); g.fillStyle = P.ember[3]; for (let i = 0; i < 4; i++) g.fillRect(x + i + d, y + i, 1, 7 - i * 2); }
 
 /** A list that slides under your thumb and follows the cursor. */
 export class Scroll {
