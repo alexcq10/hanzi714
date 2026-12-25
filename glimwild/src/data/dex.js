@@ -73,4 +73,5 @@ export const ITEMS = {
   berry: { name: 'Red Berry', price: 30, d: 'Heals a Glim by 40.', kind: 'heal', hp: 40 }, pie: { name: 'Berry Pie', price: 110, d: 'Heals a Glim by 120.', kind: 'heal', hp: 120 }, honey: { name: 'Humming Honey', price: 260, d: 'Heals a Glim completely.', kind: 'heal', hp: 999, cure: 1 },
   mint: { name: 'Mint Leaf', price: 40, d: 'Clears any ailment.', kind: 'cure' }, wick: { name: 'Fresh Wick', price: 200, d: 'Wakes a worn-out Glim at half health.', kind: 'revive' }, soup: { name: 'Hot Soup', price: 80, d: 'Refills four of your own hearts.', kind: 'hearts', n: 8 },
   tonic: { name: 'Glow Tonic', price: 90, d: 'In battle: 3 glow at once.', kind: 'glow' },
+  ore: { name: 'Sun Ore', price: 0, d: 'Warm to the touch. Hessa in Dusthollow wants three.', kind: 'errand' },
 };

@@ -1,0 +1,10 @@
+// Offline copy of the game. Only ever touches caches with its own prefix, so the other apps on this site keep theirs.
+const PREFIX = 'glimwild-', CACHE = PREFIX + 'v1';
+const FILES = ['./', 'index.html', 'css/game.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'src/art/build.js', 'src/art/foes.js', 'src/art/glims.js', 'src/art/pal.js', 'src/art/people.js', 'src/art/props.js', 'src/art/shape.js', 'src/audio/audio.js', 'src/audio/songs.js', 'src/battle/fx.js', 'src/battle/logic.js', 'src/battle/scene.js', 'src/core/font.js', 'src/core/game.js', 'src/core/input.js', 'src/core/save.js', 'src/core/screen.js', 'src/core/util.js', 'src/data/dex.js', 'src/data/script.js', 'src/data/story.js', 'src/data/temples.js', 'src/main.js', 'src/ui/dialog.js', 'src/ui/hud.js', 'src/ui/icons.js', 'src/ui/kit.js', 'src/ui/menus.js', 'src/ui/title.js', 'src/world/arts.js', 'src/world/ents.js', 'src/world/field.js', 'src/world/foes.js', 'src/world/gen.js', 'src/world/over.js', 'src/world/paint.js', 'src/world/player.js', 'src/world/rooms.js', 'src/world/tiles.js'];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+// Network first, so an update is never stuck behind an old copy; the cache answers when offline.
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(r => { if (r.ok && r.status === 200) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(u.search ? u.origin + u.pathname : e.request, copy)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : null) || Response.error())));
+});
