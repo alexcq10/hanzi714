@@ -48,7 +48,7 @@ void main(){ vec2 uv=v; if(mode>1.5&&mode<2.5){ vec2 q=uv*2.-1.; q*=1.+.022*q.yx
 
 export class Screen {
   constructor(el) {
-    this.el = el; this.w = 320; this.h = 192; this.scale = 3; this.layers = {}; for (const k of ['sc', 'li', 'mk', 'rf', 'ui']) { const c = canvas(8, 8); this.layers[k] = c; this[k] = c.getContext('2d', k === 'sc' ? { alpha: false } : undefined); }
+    this.el = el; this.w = 320; this.h = 192; this.scale = 3; this.in = { l: 0, t: 0, r: 0, b: 0 }; this.hudR = 0; this.layers = {}; for (const k of ['sc', 'li', 'mk', 'rf', 'ui']) { const c = canvas(8, 8); this.layers[k] = c; this[k] = c.getContext('2d', k === 'sc' ? { alpha: false } : undefined); }
     this.fx = this.defaults(); this.cam = [0, 0]; this.time = 0; this.filter = 0; this.init(); this.resize();
     el.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); el.addEventListener('webglcontextrestored', () => { this.lost = false; this.init(); this.resize(); });
   }

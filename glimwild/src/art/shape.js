@@ -50,7 +50,7 @@ export function raster(def, S = 1, f = 0, opt = {}) {
     const ax = clamp(Math.floor(x0 * S + X0) - 1, 1, W - 2), bx = clamp(Math.ceil(x1 * S + X0) + 1, 1, W - 2), ay = clamp(Math.floor(y0 * S + Y0) - 1, 1, H - 2), by = clamp(Math.ceil(y1 * S + Y0) + 1, 1, H - 2);
     mask.fill(0);
     for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) {
-      const i = y * W + x; if (q.in && ramp[i] < 0) continue; if (q.on && ramp[i] !== RAMPS.indexOf(q.on)) continue; const N = test((x + 0.5 - X0) / S, (y + 0.5 - Y0) / S); if (!N) continue; mask[i] = 1; let v;
+      const i = y * W + x; if (q.in && ramp[i] < 0) continue; if (q.on && ramp[i] !== RAMPS.indexOf(q.on)) continue; if (def.clip && (y - Y0) / S > def.clip) continue; const N = test((x + 0.5 - X0) / S, (y + 0.5 - Y0) / S); if (!N) continue; mask[i] = 1; let v;
       if (q.flat !== undefined) v = q.flat; else { const d = -0.48 * N[0] - 0.68 * N[1] + 0.55 * N[2]; v = 2.05 + d * 1.75 + (q.l || 0); if (q.tex === 'leaf') { const ry = Math.floor(y / 3), h = hash(Math.floor((x + (ry & 1) * 2) / 4), ry, q.x | 0); v += (h - 0.5) * 1.7; } else if (q.tex === 'bark') v += (hash(x >> 1, y >> 3) - 0.5) * 1.3; else if (q.tex === 'rock') v += (hash(x >> 2, y >> 2) - 0.5) * 0.9; v = Math.floor(v + (bayer(x, y) - 0.5) * 0.55 + 0.5); v = clamp(v, 1, 5); if (N[2] < 0.32 && N[0] + N[1] > 0.2) v = Math.min(v, 1 + (q.l > 0 ? 1 : 0)); }
       ramp[i] = ri; lev[i] = clamp(v, 0, 5);
     }
