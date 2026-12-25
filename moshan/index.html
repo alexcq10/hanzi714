@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moshan</title>
+<meta name="claude:search" content="Moshan is an open-world action adventure game for phones, played in the browser in full 3D. You run, climb, glide and sword-fight through an ink-painted mythical China, and handwrite Chinese characters to cast spells and bring colour back to faded lands. It looks like a living ink-wash painting with misty peaks, lantern villages and a sky dragon. Also called The Unwritten Peaks; an open-world RPG in the spirit of console adventure games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101116">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="An open-world adventure through an unwritten land. Glide, fight, and paint the words back.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moshan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/ma-shan-zheng-subset.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body class="booting">
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="ui"></div>
+<div id="load" role="status">
+  <svg id="ridge" viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <path class="r0" d="M0 214 C60 206 92 176 128 150 C150 134 164 170 190 176 C226 184 246 96 282 70 C302 56 318 118 346 132 C378 148 392 60 430 34 C452 20 470 92 498 112 C530 134 552 88 580 80 C612 72 628 150 662 158 C700 166 716 84 752 58 C776 42 796 120 826 138 C858 156 884 116 910 110 C944 104 966 168 1002 178 C1050 190 1090 204 1200 212"/>
+    <path class="r1" pathLength="1" d="M0 214 C60 206 92 176 128 150 C150 134 164 170 190 176 C226 184 246 96 282 70 C302 56 318 118 346 132 C378 148 392 60 430 34 C452 20 470 92 498 112 C530 134 552 88 580 80 C612 72 628 150 662 158 C700 166 716 84 752 58 C776 42 796 120 826 138 C858 156 884 116 910 110 C944 104 966 168 1002 178 C1050 190 1090 204 1200 212"/>
+  </svg>
+  <div class="lt"><b class="han" lang="zh">墨山</b><p id="loadmsg">Unrolling the map</p><p id="loadtip"></p></div>
+</div>
+<noscript>Moshan needs JavaScript to run.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

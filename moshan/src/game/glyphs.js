@@ -1,0 +1,23 @@
+// Handwriting. Guided tracing teaches a character stroke by stroke; freehand casting recognises
+// the whole character with a stroke-order-independent point-cloud match.
+export const GLYPHS = {
+  wind:     { py: 'fēng', en: 'Wind',      cost: 22, col: [0.55, 1.5, 1.1],  css: '#8fd6b8', use: 'Raises an updraft. Open the umbrella to ride it, and send foes skyward.' },
+  water:    { py: 'shuǐ', en: 'Water',     cost: 34, col: [0.5, 1.2, 2.0],   css: '#8cc4e8', use: 'Mends your wounds and pushes enemies back in a widening ring.' },
+  fire:     { py: 'huǒ',  en: 'Fire',      cost: 26, col: [2.4, 0.85, 0.2],  css: '#f08a4b', use: 'Three seeking flames. Strong against flocks and against the dragon in flight.' },
+  mountain: { py: 'shān', en: 'Mountain',  cost: 28, col: [1.7, 1.25, 0.6],  css: '#d9b16a', use: 'Stone erupts around you: shatters guard, then shields you from harm.' },
+  thunder:  { py: 'diàn', en: 'Lightning', cost: 38, col: [1.1, 1.2, 2.6],   css: '#b7b4ff', use: 'Leaps between foes and leaves them stunned.' },
+  dragon:   { py: 'lóng', en: 'Dragon',    cost: 0,  col: [2.4, 1.6, 0.5],   css: '#f2c14e', use: 'Its true name.' },
+};
+export const ORDER = ['wind', 'water', 'fire', 'mountain', 'thunder'];
+export let DATA = null;
+export async function loadGlyphs() { const r = await fetch(new URL('../../assets/glyphs.json', import.meta.url)); const d = await r.json(); for (const k in d) { const g = d[k]; g.lines = g.medians.map(m => m.map(([x, y]) => [x / 1024, (900 - y) / 1024])); g.cloud = cloud(g.lines); } DATA = d; return d; }
+const len = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
+export function resample(p, n) { if (p.length < 2) return Array.from({ length: n }, () => [...p[0]]); const L = len(p) / (n - 1) || 1e-6, o = [[...p[0]]]; let d = 0, i = 1, a = p[0]; while (i < p.length && o.length < n) { const b = p[i], s = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d + s >= L && s > 0) { const t = (L - d) / s, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; o.push(q); a = q; d = 0; } else { d += s; a = b; i++; } } while (o.length < n) o.push([...p[p.length - 1]]); return o; }
+const N = 56;
+function cloud(strokes) { const ls = strokes.map(len), tot = ls.reduce((a, b) => a + b, 0) || 1; let pts = []; strokes.forEach((s, i) => { pts.push(...resample(s, Math.max(3, Math.round(N * ls[i] / tot))).map(p => [...p, i])); }); while (pts.length > N) pts.splice(Math.floor(Math.random() * 0 + pts.length / 2), 1); while (pts.length < N) pts.push([...pts[pts.length - 1]]); let x0 = 9, x1 = -9, y0 = 9, y1 = -9, cx = 0, cy = 0; for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } const s = Math.max(x1 - x0, y1 - y0) || 1; for (const p of pts) { p[0] = (p[0] - x0) / s; p[1] = (p[1] - y0) / s; cx += p[0] / N; cy += p[1] / N; } for (const p of pts) { p[0] -= cx; p[1] -= cy; } return pts; }
+function dist(a, b, start) { const used = new Uint8Array(N); let s = 0, i = start, c = 0; do { let m = 9, k = -1; for (let j = 0; j < N; j++) if (!used[j]) { const d = Math.hypot(a[i][0] - b[j][0], a[i][1] - b[j][1]); if (d < m) { m = d; k = j; } } used[k] = 1; s += (1 - c / N) * m; c++; i = (i + 1) % N; } while (i !== start); return s; }
+const match = (a, b) => { let m = 99; for (let i = 0; i < N; i += 7) m = Math.min(m, dist(a, b, i), dist(b, a, i)); return m / (N * 0.5); };
+// Returns [{id, score}] best first; score 1 is perfect, about 0.6 is recognisable.
+export function recognise(strokes, known) { strokes = strokes.filter(s => s.length > 1 && len(s) > 0.02); if (!strokes.length || strokes.reduce((a, s) => a + len(s), 0) < 0.5) return []; const c = cloud(strokes); return known.map(id => { const g = DATA[id], n = Math.abs(g.lines.length - strokes.length); return { id, score: Math.max(0, 1 - match(c, g.cloud) * 2.1 - Math.max(0, n - 1) * 0.045) }; }).sort((a, b) => b.score - a.score); }
+// Guided stroke check: tolerant of wobble, strict about place and direction.
+export function strokeFits(user, id, i, lenient = 0) { const m = resample(DATA[id].lines[i], 16), L = len(m), u = resample(user, 16), lu = len(user); if (lu < Math.min(0.05, L * 0.3)) return null; let e = 0; for (let k = 0; k < 16; k++) e += Math.hypot(u[k][0] - m[k][0], u[k][1] - m[k][1]) / 16; const tol = 0.17 + lenient * 0.05; let rev = 0; for (let k = 0; k < 16; k++) rev += Math.hypot(u[15 - k][0] - m[k][0], u[15 - k][1] - m[k][1]) / 16; if (rev < e && L > 0.16 && lenient < 2) return { ok: false, why: 'reverse' }; return { ok: e < tol && lu < L * 2.6 + 0.2, acc: Math.max(0, 1 - e / tol), why: 'off' }; }
