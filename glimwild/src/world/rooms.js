@@ -1,99 +1,56 @@
-// Indoor maps: temple rooms and houses. Same contract as the overworld map, much smaller.
-import { P, U32 } from '../art/pal.js';
-import { Px, prop } from '../art/props.js';
-import { hash, vnoise, bayer, clamp } from '../core/util.js';
-import { canvas } from '../art/shape.js';
-
-export const THEME = {
-  oak: { wall: 'umber', cap: 'umber', floor: 'tan', trim: 'leaf', deep: 'umber', amb: [0.62, 0.66, 0.6], k: 'bark', stone: 'umber' }, kiln: { wall: 'ember', cap: 'umber', floor: 'earth', trim: 'gold', deep: 'umber', amb: [0.7, 0.52, 0.48], k: 'brick', stone: 'stone' },
-  bell: { wall: 'teal', cap: 'tide', floor: 'stone', trim: 'gold', deep: 'tide', amb: [0.5, 0.66, 0.78], k: 'block', stone: 'teal' }, organ: { wall: 'frost', cap: 'tide', floor: 'frost', trim: 'gold', deep: 'tide', amb: [0.66, 0.74, 0.9], k: 'pipe', stone: 'frost' },
-  spire: { wall: 'violet', cap: 'shade', floor: 'shade', trim: 'gold', deep: 'shade', amb: [0.46, 0.4, 0.62], k: 'block', stone: 'shade' }, house: { wall: 'cream', cap: 'umber', floor: 'tan', trim: 'umber', deep: 'umber', amb: [1, 1, 1], k: 'plaster', stone: 'umber' },
+// Every inside. Furniture is placed in tiles: "id/variant@x,y"; "^" hangs a thing on the wall at a pixel instead.
+import { ITEMS } from '../data/items.js';
+import { PROPS, prop } from '../art/props.js';
+import { roomShell, GOODS } from '../art/inside.js';
+import { clamp } from '../core/util.js';
+const g = k => GOODS.indexOf(k), W = 'warm', D = {
+  pell: { w: 14, h: 7, floor: ['wood', 'tan'], wall: ['panel', 'teal', 'cream'], song: 'home', at: { k: [10.6, 1.9, 'd'], a: [4, 4, 'd'] }, l: `bookcase/0@2.1,.7 bookcase/2@6.4,.7 bigpic/0^150,6 press@11,.8 counter/1@10.6,3 rug/1@5.5,4.4 rtable/2@3.4,4.4 globe@1,6.1 shelf/${g('maps')}@4.2,.7 desk/0@1.9,2.6 flamp/2@13.3,5.4 stairs/0@13,1.6 fern2/0@8.4,.8`, to: { stairs: 'flat' } },
+  flat: { w: 14, h: 7, floor: ['wood', 'umber'], wall: ['paper', 'cream', 'rose'], song: 'home', flat: 1, exit: 12, curt: 'teal', l: 'bed/0@1.6,2.4 pic/0^56,8 mirror^176,5 rtable/0@9,3 chair/0@8,3.2 chair/1@10.2,3.2 stove@12.4,.7 mat@12,6.6 dlamp/0@3.2,1' },
+  crumb: { w: 12, h: 6, floor: ['check', 'ember'], wall: ['tile', 'cream'], song: 'home', curt: 'gold', at: { k: [6.2, 1.8, 'd'] }, l: `shelf/${g('bread')}@1.8,.7 stove@4.8,.7 shelf/${g('bread')}@8.4,.7 board/0^150,9 counter/2@6.4,2.9 glasscase/${g('bread')}@2.6,2.9 rtable/0@2.4,5 stool/0@1.2,5 stool/0@3.8,5 sacks/0@10.7,1 fern2/1@11,5` },
+  clocks: { w: 11, h: 6, floor: ['plank', 'umber'], wall: ['stripe', 'moss'], song: 'home', curt: 'gold', at: { k: [6, 1.8, 'd'] }, l: `gclock/0@1,.8 gclock/1@2.8,.8 wclocks^62,7 shelf/${g('clocks')}@8.2,.7 gclock/0@10.2,.8 counters/5@6,2.9 glasscase/${g('clocks')}@2.6,3.4 armchair/2@9.6,4.6 rug2/2@5.5,4.8` },
+  tea: { w: 13, h: 7, floor: ['wood', 'tan'], wall: ['paper', 'moss', 'cream'], song: 'home', curt: 'leaf', at: { k: [3.4, 1.9, 'd'], a: [10.4, 3.6, 'l'], b: [7, 5.7, 'r'] }, l: `shelf/${g('tea')}@1.8,.7 shelf/${g('tea')}@5,.7 counter/0@3.4,3 stove@7.6,.7 rtable/0@9.2,3.8 chair/0@8.2,4 armchair/1@10.4,3.9 rtable/1@8,5.8 chair/2@7,6 chair/2@9.1,6 dlamp/1@11.8,1 fern2/0@12.3,1 fern2/2@12.3,6 bigpic/2^140,6 rug/3@3.4,5` },
+  hotel: { w: 18, h: 8, floor: ['check', 'gold'], wall: ['panel', 'umber', 'gold'], song: 'uptown', curt: 'ember', at: { k: [9, 1.8, 'd'], a: [5, 6, 'r'], b: [13.8, 4.6, 'l'] }, l: 'counter/2@8,2.9 counter/2@12,2.9 bookcase/1@9,.7 rug/0@9,5.4 sofa/0@4,3.9 rtable/1@4,5.4 sofa/3@14.4,5.2 tree2/0@1.2,2.2 tree2/0@16.8,2.2 gclock/1@5.4,.8 bigpic/3^38,6 bigpic/2^210,6 flamp/0@1.2,6.6 flamp/0@16.8,6.8 stairs/1@16.4,1.6 grand@14.4,7.6', to: {} },
+  gazette: { w: 15, h: 7, floor: ['tile', 'stone'], wall: ['plain', 'cream'], song: 'uptown', curt: 'slate', at: { k: [11.6, 2, 'd'], a: [4, 3.6, 'u'] }, l: 'press@2.4,.9 board/1^88,9 board/1^150,9 desk/0@4.4,3 desk/2@8,3 desk/1@11.6,3.2 chair/1@4.4,4 chair/1@8,4 desk/2@4.4,5.8 desk/0@8,5.8 shelf/' + g('post') + '@13.8,.7 fern2/1@6.2,.8 bookcase/3@13,6.4' },
+  station: { w: 22, h: 8, floor: ['stone', 'stone'], wall: ['tile', 'cream'], song: 'station', wins: 4, at: { k: [11, 1.8, 'd'], a: [16.6, 5.4, 'l'], b: [4, 5.2, 'r'] }, l: 'counters/3@9.4,2.8 counters/3@12.6,2.8 board/0^70,9 board/0^236,9 bench/0@4,3.4 bench/0@7,3.4 bench/1@15.4,3.4 bench/1@18.4,3.4 kiosk/0@19.6,1.4 gclock/0@1.2,1 tree2/0@1.2,4 tree2/0@20.8,4.4 vend/1@16,.9 crates/0@2.4,6.8 lifebuoy/0@200,200 stairs/0@4.4,1.4 rug/4@11,5.6', to: { stairs: '!train' } },
+  lost: { w: 12, h: 7, floor: ['plank', 'umber'], wall: ['wood', 'tan'], song: 'station', at: { k: [6, 2, 'd'] }, l: `shelf/${g('antiques')}@1.8,.7 shelf/${g('toys')}@5,.7 shelf/${g('antiques')}@8.2,.7 mann/3@11,.9 counter/3@6,3.1 bike/2@1.8,4.8 sacks/0@2.2,6.2 crates/1@10.4,5 globe@9.6,3 gclock/1@1,2.8 piano/0@9.6,6.6` },
+  museum: { w: 22, h: 8, floor: ['check', 'slate'], wall: ['plain', 'violet'], song: 'museum', nowin: 1, at: { k: [18, 4, 'l'], a: [6, 6.6, 'u'] }, l: 'dino@7.4,3.4 vitrine/0@13,1.4 vitrine/1@15.6,1.4 vitrine/2@18.2,1.4 vitrine/3@13,5.4 vitrine/4@15.6,5.4 bigpic/3^20,7 bigpic/1^262,7 pic/2^320,10 rug/0@11,6.8 bench/1@4.4,6 globe@20.6,1.4 vitrine/5@20.4,5.4 tree2/0@1.2,1.8' },
+  library: { w: 20, h: 8, floor: ['wood', 'umber'], wall: ['panel', 'moss', 'sand'], song: 'museum', curt: 'moss', wins: 2, at: { k: [10, 2.2, 'd'], a: [4.5, 5.4, 'u'], b: [16, 5.4, 'u'] }, l: 'bookcase/0@2.2,.7 bookcase/1@6.4,.7 bookcase/2@13.6,.7 bookcase/3@17.8,.7 counter/5@10,3.3 dtable/1@4.5,4.6 dtable/1@15.6,4.6 chair/0@3.6,5.6 chair/0@5.4,5.6 chair/0@14.8,5.6 dlamp/1@4.5,3.9 dlamp/1@15.6,3.9 ladder2^140,4 rug/3@10,5.8 armchair/2@1.4,7 bookcase/4@18.4,6.6 globe@10,.9' },
+  gallery: { w: 15, h: 7, floor: ['stone', 'cream'], wall: ['plain', 'cream'], song: 'museum', nowin: 1, at: { k: [12.6, 4, 'l'], a: [5, 4.8, 'u'] }, l: 'bigpic/0^18,7 pic/3^90,11 bigpic/1^132,7 pic/7^206,11 easel/0@3,3.2 easel/1@7.4,3.2 vitrine/2@10.4,2.6 bench/2@5,5.6 rug2/0@10.4,5.4 tree2/0@14,1.6' },
+  greenhouse: { w: 16, h: 8, floor: ['stone', 'moss'], wall: ['tile', 'leaf'], song: 'park', nowin: 1, hot: 1, at: { k: [8, 4.2, 'd'] }, l: 'tree2/1@1.6,2.4 tree2/2@4.4,1.4 tree2/0@12,1.4 tree2/1@14.4,2.6 fern2/0@2.8,3.4 fern2/1@13,3.6 fern2/2@6.4,1 fern2/3@9.6,1 fountain/0@8,2.8 bush/0@1.4,5 bush/2@3,5.8 bush/1@14.6,5 bluebells/0@12.6,6 flowers/1@2.2,7 flowers/2@13.8,7 bench/0@5,7 beds/1@11.4,7.4 mush/0@1,7' },
+  camera: { w: 11, h: 6, floor: ['check', 'asph', 'stone'], wall: ['stripe', 'slate'], song: 'home', curt: 'ink', at: { k: [6.4, 1.8, 'd'] }, l: `shelf/${g('cameras')}@1.8,.7 shelf/${g('cameras')}@5,.7 pic/0^132,10 pic/1^100,10 counters/3@6.4,2.9 glasscase/${g('cameras')}@2.8,3.2 flamp/0@9.8,1 vitrine/4@9.8,4 stool/1@8.6,5` },
+  music: { w: 12, h: 6, floor: ['wood', 'tan'], wall: ['wood', 'umber'], song: 'home', at: { k: [8, 1.9, 'd'], a: [3, 4.8, 'd'] }, l: `shelf/${g('music')}@1.8,.7 shelf/${g('music')}@5,.7 counters/2@8,2.9 bass@10.8,1.2 drums@10.2,5 piano/0@2.4,3 stool/0@4.4,4.8 rug/2@5.8,4.7 pic/4^118,10` },
+  hair: { w: 12, h: 6, floor: ['check', 'neon'], wall: ['stripe', 'rose'], song: 'neon', curt: 'neon', at: { k: [6, 2.6, 'd'], a: [9.4, 2.2, 'd'] }, l: `mirror^34,6 mirror^82,6 mirror^130,6 salon/0@2.8,2.4 salon/1@9.4,2.4 shelf/${g('pharm')}@11,.7 counters/1@2.4,5 stool/0@4.6,5.4 fern2/1@11.2,4.6 rug2/1@7,4.8` },
+  bikes: { w: 13, h: 6, floor: ['stone', 'stone'], wall: ['brick', 'tide'], song: 'home', at: { k: [9.6, 1.9, 'd'], a: [4.6, 3.4, 'd'] }, l: `bike/0@1.8,1 bike/1@4.2,1 bike/2@6.6,1 shelf/${g('tools')}@11.6,.7 counters/3@9.6,2.9 rack/0@3,3 scooter/1@2.2,5.2 bike/3@5.4,5.2 board/0^88,8 crates/1@11.4,5.2` },
+  books: { w: 13, h: 7, floor: ['plank', 'umber'], wall: ['panel', 'brick', 'cream'], song: 'home', curt: 'moss', at: { k: [9.4, 2, 'd'], a: [2.8, 4.8, 'r'] }, l: 'bookcase/0@2.1,.7 bookcase/3@6.2,.7 bookcase/4@11,.7 counter/5@9.6,3.1 bookcase/1@2.1,3.2 bookcase/2@6.2,3.2 armchair/0@1.4,5.6 flamp/1@3,5.4 rug/2@7,5.2 bins/0@11.4,5.8 stool/2@8.4,5.6' },
+  posy: { w: 11, h: 6, floor: ['tile', 'leaf'], wall: ['plain', 'cream'], song: 'home', curt: 'rose', at: { k: [7, 1.8, 'd'] }, l: `shelf/${g('flowers')}@1.8,.7 shelf/${g('plants')}@5,.7 counters/1@7,2.8 fern2/0@9.6,.9 fern2/1@10.4,1.2 fern2/3@1,3 fern2/2@2,3.4 planter/0@3.6,4.8 planter/1@9.4,5 urn/0@1,5 topiary/0@10.4,3.6 flowers/0@3,3.4` },
+  sweets: { w: 10, h: 6, floor: ['check', 'rose'], wall: ['stripe', 'neon'], song: 'fair', curt: 'cream', at: { k: [5, 1.8, 'd'] }, l: `shelf/${g('sweets')}@1.8,.7 shelf/${g('sweets')}@5,.7 shelf/${g('sweets')}@8.2,.7 counters/4@5,2.8 glasscase/${g('sweets')}@2,4 popcorn@8.8,3.4 stool/0@7.4,5` },
+  thread: { w: 14, h: 6, floor: ['wood', 'tan'], wall: ['paper', 'violet', 'gold'], song: 'home', curt: 'violet', at: { k: [11, 1.9, 'd'], a: [5.6, 4.8, 'u'] }, l: `rack2/0@2,1 rack2/1@5,1 mirror^118,6 shelf/${g('clothes')}@13,.7 counters/4@11,2.9 rack2/2@2.6,3.4 rack2/3@6.2,3.4 mann/0@9,1 mann/1@8.6,5 mann/2@1,5.4 rug2/0@4.4,5 mann/5@12.8,5` },
+  wash: { w: 12, h: 6, floor: ['check', 'cyan'], wall: ['tile', 'frost'], song: 'neon', nowin: 1, at: { a: [8.6, 4.6, 'd'], k: [10.6, 2.6, 'l'] }, l: 'washer/0@1,.9 washer/1@2.6,.9 washer/2@4.2,.9 washer/0@5.8,.9 washer/1@7.4,.9 washer/2@9,.9 vend/0@10.8,.9 bench/1@3,3.4 bench/1@6,3.4 dtable/2@8.6,4.2 stool/1@8.6,5 board/1^20,2 board/1^110,2 sacks/0@1.6,5.2 aquarium@11,5' },
+  sofa: { w: 16, h: 7, floor: ['plank', 'tan'], wall: ['paper', 'umber', 'gold'], song: 'home', curt: 'ember', at: { k: [13, 2, 'd'] }, l: `sofa/1@2.8,2.4 armchair/0@6,2.4 sofa/3@3,5.4 armchair/4@6.6,5.4 flamp/0@4.8,1 flamp/1@8,5 gclock/1@8,.8 globe@9.4,1 counters/0@13,3.1 shelf/${g('antiques')}@11.6,.7 shelf/${g('antiques')}@14.8,.7 record@9.6,3 rug/0@4.4,4 mann/4@15,5.6 telly@11,5.6 pic/6^70,9` },
+  arcade: { w: 18, h: 8, floor: ['carpet', 'violet'], wall: ['plain', 'ink'], song: 'arcade', nowin: 1, dark: 0.55, at: { k: [15.4, 2, 'd'], a: [4.6, 3.2, 'u'], b: [10.4, 6, 'u'] }, l: 'cab/0@1.4,1.4 cab/1@3.2,1.4 cab/2@5,1.4 cab/3@6.8,1.4 cab/0@8.6,1.4 claw@10.8,1.4 counters/4@15.4,3 jukebox@13,1.2 pinball@1.2,4 pinball@2.8,4 cab/1@9,5 cab/2@10.8,5 cab/3@12.6,5 vend/0@17,1 fridge@17,4 stool/0@4.6,4.4 rtable/0@5.2,6.6 stool/1@4,6.8 stool/1@6.4,6.8 board/1^180,6' },
+  noodles: { w: 13, h: 6, floor: ['tile', 'ember'], wall: ['tile', 'teal'], song: 'neon', nowin: 1, at: { k: [5, 1.9, 'd'], a: [2.6, 4.2, 'u'], b: [8.4, 4.2, 'u'] }, l: `stove@2,.7 stove@5.2,.7 shelf/${g('bar')}@8.4,.7 board/0^150,6 counter/2@3,3.1 counter/2@7,3.1 counters/2@10.4,3.1 stool/0@1.4,4 stool/0@2.8,4 stool/0@4.2,4 stool/0@5.6,4 stool/0@7,4 stool/0@8.4,4 stool/0@9.8,4 fridge@11.8,.8 fern2/1@12.2,5` },
+  cinema: { w: 18, h: 8, floor: ['carpet', 'ember'], wall: ['stripe', 'ember'], song: 'film', nowin: 1, dark: 0.7, at: { k: [15.4, 2.6, 'l'], a: [5, 5, 'u'] }, l: 'screen@6.6,.6 seatrow@4,3.2 seatrow@9.4,3.2 seatrow@4,4.7 seatrow@9.4,4.7 seatrow@4,6.2 seatrow@9.4,6.2 counters/2@15.4,3.6 popcorn@14,1.2 fridge@17,1 pic/1^212,8 pic/6^244,8 flamp/1@17.2,5.6' },
+  club: { w: 16, h: 7, floor: ['carpet', 'tide'], wall: ['wood', 'violet'], song: 'blue', nowin: 1, dark: 0.55, at: { k: [13.6, 2, 'd'], a: [4.6, 1.7, 'd'], b: [1.8, 2.3, 'r'], c: [9.4, 5, 'l'] }, l: `stage@4,1.6 mic@4.6,2 grand@1.9,2 bass@6.6,1.3 counter/4@13.4,3.1 shelf/${g('bar')}@12,.7 shelf/${g('bar')}@15,.7 rtable/1@3,4.4 chair/1@2,4.6 chair/1@4,4.6 rtable/0@7.6,4.6 chair/1@6.6,4.8 rtable/1@4.6,6.4 chair/1@3.6,6.6 stool/2@11.6,4 stool/2@13,4 stool/2@14.4,4 bigpic/1^134,7 flamp/1@9.4,1 jukebox@15.2,6` },
+  records: { w: 12, h: 6, floor: ['check', 'violet', 'asph'], wall: ['brick', 'violet'], song: 'neon', nowin: 1, at: { k: [9, 1.9, 'd'], a: [3.4, 4, 'u'] }, l: `bins/0@2,1.4 bins/1@5.2,1.4 pic/3^20,8 pic/7^52,8 pic/4^84,8 counters/4@9,3 shelf/${g('records')}@11,.7 bins/1@3.4,3.3 bins/0@3.4,5.2 record@6.2,3.2 jukebox@11,5 stool/1@8,4.6` },
+  tools: { w: 11, h: 6, floor: ['plank', 'umber'], wall: ['wood', 'moss'], song: 'home', at: { k: [6, 1.8, 'd'] }, l: `shelf/${g('tools')}@1.8,.7 shelf/${g('tools')}@5,.7 shelf/${g('tools')}@8.2,.7 ladder/0@10.2,1.4 counter/5@6,2.9 barrel/0@1,3 sacks/0@2.4,4.6 crates/1@9.4,4.8 bags/0@1,5.4` },
+  chips: { w: 11, h: 6, floor: ['tile', 'tide'], wall: ['tile', 'cream'], song: 'docks', curt: 'tide', at: { k: [4, 1.8, 'd'], a: [8.6, 4.4, 'd'] }, l: `stove@2,.7 stove@5.2,.7 board/0^120,8 counter/3@4,2.9 fridge@9.8,.8 dtable/3@8.4,4 chair/0@7,4.4 chair/0@9.8,4.4 dtable/3@2.8,5.2 chair/0@1.4,5.6 lifebuoy/0@10.4,5.6` },
+  knots: { w: 11, h: 6, floor: ['plank', 'tan'], wall: ['wood', 'tide'], song: 'docks', at: { k: [7, 1.8, 'd'] }, l: `shelf/${g('fish')}@1.8,.7 shelf/${g('tools')}@5,.7 counters/3@7,2.8 rope/0@1,3 nets/0@2.4,4 pots/0@9.6,4.6 anchor/0@10,1.4 barrel/1@8.6,5 lifebuoy/0@4.6,5.2 aquarium@9,.8` },
+  light: { w: 10, h: 7, floor: ['plank', 'umber'], wall: ['stone', 'stone'], song: 'coast', curt: 'ember', at: { k: [6.4, 4.4, 'l'] }, l: 'biglamp@5,2.2 bunk@1.4,2 stove@8.4,.8 rtable/0@7.6,4.6 chair/0@8.8,4.8 bookcase/2@8,6.6 ladder2^118,2 rug2/0@3.6,5 telly@1.2,5 pic/1^126,10' },
+  pub: { w: 15, h: 7, floor: ['plank', 'umber'], wall: ['panel', 'brick', 'cream'], song: 'folk', curt: 'moss', at: { k: [11, 1.9, 'd'], a: [4.6, 3.4, 'd'], b: [2.4, 5.4, 'r'], c: [9, 5.6, 'l'] }, l: `fireplace@3,.8 shelf/${g('bar')}@9.4,.7 shelf/${g('bar')}@12.6,.7 counter/0@11,3 darts^88,10 armchair/0@1.2,2.6 armchair/2@5.4,2.6 rug/0@3.2,3.6 rtable/0@4,5.4 chair/0@2.9,5.6 chair/0@5.1,5.6 rtable/1@8,5.4 chair/0@6.9,5.6 chair/0@9.1,5.6 barrel/0@14.2,1 stool/2@10,4 stool/2@11.6,4 gclock/0@14.2,4.4 piano/0@12.6,6.6` },
+  stores: { w: 11, h: 6, floor: ['tile', 'tan'], wall: ['plain', 'leaf'], song: 'folk', curt: 'ember', at: { k: [6, 1.8, 'd'] }, l: `shelf/${g('fruit')}@1.8,.7 shelf/${g('pharm')}@5,.7 shelf/${g('cheese')}@8.2,.7 counter/1@6,2.9 crates/0@1.4,3.4 crates/1@1.8,5 sacks/0@9.8,3 post/0@10.2,1.2 stallFruit@8.4,5.4` },
+  barn: { w: 15, h: 8, floor: ['hay', 'earth'], wall: ['wood', 'ember'], song: 'folk', wins: 1, at: { k: [10, 3.4, 'l'] }, l: 'hay/0@2,1.6 hay/1@5,1.6 hay/0@2,3.4 bales/0@12.6,1.6 bales/1@13.4,3.6 trough/0@7.6,5 tractor/0@11,7 barrel/0@7.4,1 churns/0@8.8,1 coop/0@3,6.6 sacks/0@14,5.4 ladder/0@6.4,1.4 cart/1@200,200' },
+  mill: { w: 10, h: 7, floor: ['plank', 'tan'], wall: ['stone', 'cream'], song: 'folk', at: { k: [6.4, 3, 'l'] }, l: 'sacks/0@1.6,1.2 sacks/1@3.6,1.2 barrel/0@8.8,1.2 fountain/0@5,2.4 crates/0@8.4,3.4 sacks/0@1.8,4 ladder/0@6.4,1.2 pallet/0@8,5.6 sacks/1@8,5.2 shelf/' + g('bread') + '@1.8,6.2' },
+  boats: { w: 12, h: 6, floor: ['plank', 'umber'], wall: ['wood', 'teal'], song: 'lake', at: { k: [8.6, 3, 'l'] }, l: `boat2/0@3,2 boat2/1@3,4.4 stove@7,.7 shelf/${g('fish')}@10,.7 rope/0@5.6,1 lifebuoy/0@11,3 barrel/0@11,5 rtable/0@8.6,4.6 stool/0@7.4,4.8 pic/1^150,8` },
+  dome: { w: 14, h: 8, floor: ['stone', 'slate'], wall: ['plain', 'ink'], song: 'stars', nowin: 1, dark: 0.3, at: { k: [10, 4, 'l'], a: [4, 5.6, 'r'] }, l: 'bigscope@5.4,3.6 desk/2@11.4,1.2 bookcase/4@2.1,.7 globe@8.4,1 bigpic/1^150,7 rug2/0@5.4,5 stove@13,3 armchair/3@12.4,5.6 dlamp/0@11.4,.8 stairs/1@1.4,4 board/0^60,2' },
+  depot: { w: 18, h: 8, floor: ['stone', 'stone'], wall: ['brick', 'brick'], song: 'stars', wins: 3, at: { k: [12.6, 4.6, 'l'] }, l: 'tram9@6,3.4 bench/1@13.4,2 desk/0@15.6,1.2 bookcase/0@11,.7 stove@17,4 crates/0@16.6,6.6 barrel/0@1,6.6 bunk@16.8,2.6 flamp/0@14.4,1 rug/4@12.4,5.6 fern2/2@1,1 pic/5^160,10 pallet/0@3,7 rope/0@5,7' },
 };
-const TOP = 14; // extra wall drawn above the first row
-export const DIRS = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
-
-/** Furniture drawn straight into the room. Returns true when the tile blocks. */
-const SOLIDS = new Set('#xskumhvyjfgblz'.split(''));
-export class Room {
-  /** def: {m rows, theme}, doors: {n:'open'|...} */
-  constructor(def, doors = {}, id = '') {
-    this.def = def; this.id = id; this.m = def.m; this.W = def.m[0].length; this.H = def.m.length; this.doors = doors; this.th = THEME[def.theme] || THEME.oak; this.room = true; this.ice = new Map(); this.cool = new Map(); this.fill = new Set(); this.ground = null;
-    for (const r of def.m) if (r.length !== this.W) throw new Error('room ' + id + ' row width ' + r); this.cx = this.W >> 1; this.cy = this.H >> 1;
-  }
-  ch(x, y) { return y < 0 || x < 0 || y >= this.H || x >= this.W ? (this.gapAt(x, y) ? '.' : '#') : this.gapAt(x, y) ? '.' : this.m[y][x]; }
-  gapAt(x, y) { const d = this.doors; return (x === this.cx && (y <= 0 && d.n && d.n !== 'none' || y >= this.H - 1 && d.s && d.s !== 'none')) || (y === this.cy && (x <= 0 && d.w && d.w !== 'none' || x >= this.W - 1 && d.e && d.e !== 'none')); }
-  key(x, y) { return y * this.W + x; }
-  kind(x, y) { const c = this.ch(x, y), k = this.key(x, y); if (this.fill.has(k) || this.ice.has(k) || this.cool.has(k)) return '.'; return c === '_' || c === '~' || c === 'L' || c === 'i' || c === '^' ? c : SOLIDS.has(c) ? '#' : '.'; }
-  /** Does a body with its feet at x,y bump into anything fixed? */
-  hits(a, x, y) {
-    const x0 = x - a.bw / 2, x1 = x + a.bw / 2 - 0.01, y0 = y - a.bh, y1 = y - 0.01;
-    for (let ty = Math.floor(y0 / 16); ty <= Math.floor(y1 / 16); ty++) for (let tx = Math.floor(x0 / 16); tx <= Math.floor(x1 / 16); tx++) { const k = this.kind(tx, ty); if (k === '#') { if (a.ghost && tx > 0 && ty > 0 && tx < this.W - 1 && ty < this.H - 1) continue; if (ty === 0 && y0 >= 10 && !this.gapAt(tx, ty)) continue; return true; } if (a.fly || a.air) continue; if (k === '~') { if (!a.ride) return true; } else if (a.ride) return true; else if ((k === '_' || k === 'L') && !a.brave) return true; if (k === '^' && a.foe) return true; } return false;
-  }
-  under(a) { return this.kind(Math.floor(a.x / 16), Math.floor((a.y - 3) / 16)); }
-  wetAt(tx, ty) { return this.kind(tx, ty) === '~'; }
-  freeze(tx, ty, t) { const c = this.ch(tx, ty); if (c === '~') { this.ice.set(this.key(tx, ty), t); return true; } if (c === 'L') { this.cool.set(this.key(tx, ty), t); return true; } return false; }
-  update(dt) { for (const m of [this.ice, this.cool]) for (const [k, t] of m) { if (t - dt <= 0) m.delete(k); else m.set(k, t - dt); } }
-  get pw() { return this.W * 16; } get ph() { return this.H * 16; }
-
-  paint() {
-    const w = this.W * 16, h = this.H * 16, T = this.th, q = new Px(w, h + TOP), mk = new Uint32Array(w * (h + TOP)), sd = [...(this.id || 'h')].reduce((a, c) => a + c.charCodeAt(0), 0), U = (r, l) => U32[r][clamp(l, 0, 5)], house = T.k === 'plaster', wall = house ? (this.def.wall || 'cream') : T.wall; let wet = false;
-    const isW = (x, y) => this.ch(x, y) === '#';
-    for (let y = -TOP; y < h; y++) for (let x = 0; x < w; x++) {
-      const tx = x >> 4, ty = Math.floor(y / 16), c = this.ch(tx, Math.max(0, ty)), ux = x & 15, uy = ((y % 16) + 16) % 16; let v;
-      const Y = y + TOP;
-      if (c === '#') {
-        const face = ty === 0 && !isW(tx, 1) && tx > 0 && tx < this.W - 1 || ty > 0 && !isW(tx, ty + 1) && ty < this.H - 1;
-        if (face || (ty < 0 && y >= -6 && tx > 0 && tx < this.W - 1)) {
-          const fy = ty < 0 ? y + 6 : uy + 6; // 0..21 down the face
-          if (house) { v = fy > 17 ? U('umber', fy === 18 ? 4 : 2) : fy < 2 ? U('umber', 1) : wall === 'cream' ? U('cream', x % 12 === 0 ? 3 : 4) : U(wall, (x >> 2) % 3 === 0 ? 3 : 4); }
-          else if (T.k === 'bark') { const n = vnoise(x / 3, y / 13, sd); v = U('umber', fy < 2 ? 0 : fy > 19 ? 0 : 1 + Math.floor(n * 3.2) - (fy < 5 ? 1 : 0)); if (hash(tx, 3, sd) > 0.72 && Math.hypot(ux - 8, fy - 14) < 3) v = U('teal', 4 - (fy > 14 ? 1 : 0)); }
-          else if (T.k === 'pipe') { const p = x % 8, l = p === 0 ? 0 : p < 3 ? 4 : p < 6 ? 3 : 2; v = U('frost', fy < 2 ? 1 : fy > 18 ? l - 2 : l - (hash(x >> 3, 1, sd) > 0.6 ? 1 : 0)); if (p > 1 && p < 6 && fy > 12 && fy < 16 && hash(x >> 3, 2, sd) > 0.4) v = U('tide', 0); }
-          else { const bh = T.k === 'brick' ? 5 : 7, bw = T.k === 'brick' ? 10 : 14, r = Math.floor(fy / bh), xx = x + (r & 1) * (bw >> 1), e = fy % bh === 0 || xx % bw === 0, b = hash(xx / bw | 0, r + ty * 5, sd); v = U(wall, fy < 1 ? 0 : e ? 0 : (b > 0.7 ? 3 : b < 0.24 ? 1 : 2) + (fy % bh === 1 ? 1 : 0) - (fy > 17 ? 1 : 0)); }
-          if (!house && (fy === 20 || fy === 21)) v = U('ink', 0);
-        } else {
-          // the top of the wall: dark, with a lit rim where it meets the room
-          let rim = 9; for (let d = 1; d <= 4; d++) { if (!isW((x + d) >> 4, Math.max(0, ty)) || !isW((x - d) >> 4, Math.max(0, ty)) || !isW(tx, Math.max(0, Math.floor((y - d) / 16)))) { rim = d; break; } } if (ty < 0 && y >= -10) rim = -6 - y; if (ty === 0 && rim > 4) rim = 9;
-          v = rim <= 1 ? U(T.cap, 0) : rim === 2 ? U(T.cap, 4) : rim <= 4 ? U(T.cap, 3) : U(T.cap, (x + y * 3) % 23 === 0 || hash(x >> 2, y >> 2, sd) > 0.93 ? 1 : 0);
-          if (rim > 4 && !house && T.k !== 'bark' && ((x >> 3) + (y >> 3)) % 5 === 0) v = U(T.cap, 1);
-        }
-      } else if (c === '_') { const above = this.ch(tx, ty - 1) !== '_'; v = above && uy < 7 ? U(T.deep, uy === 0 ? 4 : uy < 3 ? 2 : 1) : U('ink', 0); if (!(above && uy < 7) && hash(x, y, 3) > 0.996) v = U('ink', 2); const lf = this.ch(tx - 1, ty) !== '_' && ux < 2, rt = this.ch(tx + 1, ty) !== '_' && ux > 13; if (lf || rt) v = U(T.deep, 0); }
-      else if (c === 'L') { v = U('ember', 3); wet = true; const top = this.ch(tx, ty - 1) !== 'L' && uy < 4; if (top) v = U('ink', uy === 3 ? 0 : 1); }
-      else if (c === '~') { const top = this.ch(tx, ty - 1) !== '~' && uy < 4; if (top) v = U(T.stone, uy === 0 ? 3 : 1); else { v = U('tide', vnoise(x / 9, y / 7, sd) > 0.6 ? 2 : 1); wet = true; let e = 1; for (let d = 1; d < 9; d++) if (this.ch((x + d) >> 4, ty) !== '~' || this.ch((x - d) >> 4, ty) !== '~' || this.ch(tx, (y + d) >> 4) !== '~' || this.ch(tx, Math.floor((y - d - 3) / 16)) !== '~') { e = d / 9; break; } mk[Y * w + x] = (255 << 24 | Math.round(e * 255) << 8 | 255) >>> 0; } }
-      else if (c === 'i') { let l = 4; const s = (x + y * 2 + (hash(tx, ty, 2) * 9 | 0)) % 31; if (s < 2 || s === 5) l = 5; else if (vnoise(x / 11, y / 8, sd) > 0.62) l = 3; const ed = (ux === 0 && this.ch(tx - 1, ty) !== 'i') || (uy === 0 && this.ch(tx, ty - 1) !== 'i') || (ux === 15 && this.ch(tx + 1, ty) !== 'i') || (uy === 15 && this.ch(tx, ty + 1) !== 'i'); v = ed ? U('tide', 3) : U('frost', l); }
-      else v = this.floorPix(x, y, tx, ty, c, T, sd, house);
-      // shade where floor meets the north wall
-      if (c !== '#' && c !== '_' && c !== '~' && c !== 'L' && isW(tx, ty - 1) && uy < 3 && !house) v = uy < 2 ? U(T.floor, 1) : v;
-      q.set(x, Y, v);
-    }
-    const F = furnish(this, q); this.furn = F; const cv = q.canvas(); let m = null; if (wet) { m = canvas(w, h + TOP); const g = m.getContext('2d'), im = g.createImageData(w, h + TOP); new Uint32Array(im.data.buffer).set(mk); g.putImageData(im, 0, 0); }
-    this.ground = { c: cv, m }; return this.ground;
-  }
-  floorPix(x, y, tx, ty, c, T, sd, house) {
-    const ux = x & 15, uy = y & 15, U = (r, l) => U32[r][clamp(l, 0, 5)], H = hash(tx, ty, sd);
-    if (house) { if (c === 'r') { const L = this.ch(tx - 1, ty) !== 'r' && ux < 3, R = this.ch(tx + 1, ty) !== 'r' && ux > 12, N = this.ch(tx, ty - 1) !== 'r' && uy < 3, S = this.ch(tx, ty + 1) !== 'r' && uy > 12, ed = L || R || N || S, rc = this.def.wall && this.def.wall !== 'cream' ? this.def.wall : 'ember'; if (ed) return U('gold', (x + y) % 4 < 2 ? 3 : 4); const d = Math.abs(ux - 8) + Math.abs(uy - 8); return U(rc, d < 3 ? 4 : d === 6 ? 3 : 2); } const pl = Math.floor(y / 5), px = x + hash(pl, 1, sd) * 40 | 0; return U('tan', y % 5 === 0 ? 1 : px % 34 === 0 ? 1 : hash(px / 34 | 0, pl, 4) > 0.6 ? 3 : vnoise(x / 9, y / 1.5, 3) > 0.7 ? 2 : 3); }
-    if (c === ',') { const ed = this.ch(tx - 1, ty) !== ',' && ux < 2 || this.ch(tx + 1, ty) !== ',' && ux > 13; if (ed) return U(T.trim, ux === 0 || ux === 15 ? 1 : 3); const d = Math.abs(ux - 7.5) + Math.abs(uy - 7.5), ca = { oak: 'leaf', kiln: 'ember', bell: 'tide', organ: 'violet', spire: 'rose' }[this.def.theme] || 'ember'; return U(ca, d < 4 ? 3 : d > 7 && d < 8.6 ? 3 : 2 - (bayer(x, y) > 0.8 ? 1 : 0)); }
-    if (T.k === 'bark') { const d = Math.hypot(x - this.W * 8, (y - this.H * 8) * 1.3) + vnoise(x / 14, y / 14, sd) * 9, r = Math.floor(d) % 9; return U('tan', r === 0 ? 1 : r === 1 || r === 5 ? 2 : 3); }
-    const e = ux === 0 || uy === 0, hi = ux === 1 || uy === 1; if (T.k === 'pipe') return U('frost', e ? 1 : hi ? 3 : 2 + ((tx + ty) & 1 ? 0 : 0) + (H > 0.7 ? 1 : 0) - (vnoise(x / 7, y / 7, 5) > 0.75 ? 1 : 0));
-    if (T.k === 'brick') { const cr = hash(tx, ty, sd + 2) > 0.8 && Math.abs(ux - 8 - Math.round(Math.sin(uy) * 2)) < 1; return cr ? U('ember', 3) : U('earth', e ? 0 : hi ? 3 : 2 - (H > 0.75 ? 1 : 0)); }
-    if (this.def.theme === 'spire') return U((tx + ty) & 1 ? 'shade' : 'violet', e ? 0 : (tx + ty) & 1 ? (hi ? 3 : 2) : hi ? 2 : 1);
-    return U(T.floor, e ? 1 : hi ? 4 : 3 - (H > 0.72 ? 1 : 0) - (vnoise(x / 8, y / 8, 5) > 0.76 ? 1 : 0));
-  }
-}
-/** Paint furniture onto a house floor. Tall pieces come back as sprites so people can stand behind them. */
-function furnish(rm, q) {
-  const out = [], U = U32, W = U.umber, set = (sp, tx, ty, w = 1) => out.push({ sp, x: tx * 16, y: ty * 16 + 16, w });
-  const mk = (w, h, fn) => { const p = new Px(w, h); fn(p); return { c: p.canvas(), h }; }, bx = (p, x, y, w, h, r, l = 3) => { p.rect(x, y, w, h, (i, j) => i === 0 || j === 0 || i === w - 1 || j === h - 1 ? U[r][0] : j === 1 ? U[r][Math.min(5, l + 1)] : i === w - 2 ? U[r][l - 1] : U[r][l]); };
-  for (let y = 0; y < rm.H; y++) for (let x = 0; x < rm.W; x++) { const c = rm.m[y][x]; if (rm.def.theme !== 'house') { if (c === 'x' || c === 's') out.push({ id: c === 's' ? 'statue' : 'block', x: x * 16, y: y * 16 + 16, th: rm.def.theme }); continue; } const s = hash(x, y, 9);
-    if (c === 'k') set(mk(16, 30, p => { bx(p, 0, 0, 16, 30, 'umber', 2); for (let r = 0; r < 3; r++) { p.rect(2, 3 + r * 8, 12, 7, U.umber[0]); let X = 2; while (X < 13) { const bw = 1 + (hash(X, r, x + y * 7) * 3 | 0), rr = ['ember', 'tide', 'leaf', 'gold', 'violet', 'cream'][hash(X, r, x * 3 + 1) * 6 | 0], bh = 5 + (hash(X, r, 5) * 2 | 0); p.rect(X, 10 + r * 8 - bh, Math.min(bw, 14 - X), bh, (i) => U[rr][i ? 2 : 3]); X += bw; } } }), x, y);
-    else if (c === 'b' && rm.m[y - 1]?.[x] !== 'b') { const two = rm.m[y + 1]?.[x] === 'b'; set(mk(16, two ? 38 : 24, p => { const h = two ? 38 : 24; bx(p, 0, 0, 16, h, 'umber', 3); p.rect(2, 4, 12, 7, U.ink[7]); p.rect(2, 10, 12, 1, U.frost[2]); p.rect(2, 11, 12, h - 14, (i, j) => U.tide[j < 2 ? 5 : (i + j) % 6 === 0 ? 4 : 3]); }), x, y + (two ? 1 : 0)); }
-    else if (c === 'm') set(mk(16, 18, p => { bx(p, 0, 0, 16, 14, 'umber', 4); p.rect(1, 14, 3, 4, W[1]); p.rect(12, 14, 3, 4, W[1]); if (s > 0.4) { p.rect(5, 4, 5, 4, U.cream[5]); p.rect(6, 5, 3, 2, U.ember[3]); } else { p.rect(6, 1, 4, 6, U.leaf[3]); p.rect(6, 6, 4, 3, U.ember[2]); } }), x, y);
-    else if (c === 'h') set(mk(16, 12, p => { bx(p, 3, 2, 10, 7, 'ember', 3); p.rect(4, 9, 2, 3, W[1]); p.rect(10, 9, 2, 3, W[1]); }), x, y);
-    else if (c === 'v') set({ c: prop('bushs', 0.5).c, h: prop('bushs', 0.5).h, pot: 1 }, x, y);
-    else if (c === 'u') { const below = rm.m[y + 1]?.[x] === 'u'; set(mk(16, 20, p => { bx(p, 0, 0, 16, 10, 'tan', 4); if (!below) p.rect(0, 10, 16, 10, (i, j) => W[j === 9 ? 0 : i % 5 === 0 ? 1 : 2]); else p.rect(0, 10, 16, 10, (i, j) => i === 0 || i === 15 ? U.tan[0] : U.tan[4]); }), x, y); }
-    else if (c === 'y') set(mk(16, 24, p => { bx(p, 0, 2, 16, 22, 'stone', 2); p.rect(3, 13, 10, 8, U.ink[0]); p.rect(4, 16, 8, 4, U.ember[3]); p.rect(5, 17, 6, 2, U.ember[5]); p.rect(2, 4, 5, 3, U.ink[1]); p.rect(9, 4, 5, 3, U.ink[1]); p.rect(9, 0, 5, 5, U.gold[3]); }), x, y);
-    else if (c === 'f') set(mk(16, 28, p => { bx(p, 0, 0, 16, 28, 'stone', 3); p.rect(2, 8, 12, 18, U.ink[0]); p.rect(4, 17, 8, 8, U.ember[2]); p.rect(5, 19, 6, 6, U.ember[3]); p.rect(6, 21, 4, 4, U.ember[5]); }), x, y, 1), out[out.length - 1].glow = 1;
-    else if (c === 'j') set({ c: prop('pot', 0.5).c, h: prop('pot', 0.5).h, pot: 1 }, x, y); else if (c === 'c') set({ c: prop('crate', 0.5).c, h: prop('crate', 0.5).h, pot: 1 }, x, y); else if (c === 'g') set(mk(16, 24, p => { p.rect(6, 17, 4, 5, W[2]); p.rect(3, 21, 10, 3, W[1]); for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) if (i * i + j * j < 52) p.set(8 + i, 9 + j, U[vnoise((i + 20) / 4, j / 4 + 9, 3) > 0.52 ? 'leaf' : 'tide'][i * i + j * j > 40 ? 1 : i + j < -3 ? 4 : 3]); }), x, y);
-    else if (c === 'l') set(mk(16, 26, p => { bx(p, 2, 14, 12, 12, 'umber', 3); p.rect(5, 4, 6, 9, U.gold[4]); p.rect(6, 6, 4, 5, U.gold[5]); p.rect(4, 3, 8, 2, U.umber[1]); }), x, y), out[out.length - 1].glow = 1;
-  }
-  for (const f of out) if (f.sp?.pot) { f.dx = 8 - (f.sp.c.width >> 1); f.dy = 3; } return out;
+const cache = new Map();
+export const ROOMS = D;
+/** A built room, ready to walk around in. home = furniture bought for the flat. */
+export function room(id, S) {
+  const d = D[id]; let m = cache.get(id); if (m && !d.flat) return m; const shell = m?.shell || roomShell(d), pw = d.w * 16, ph = d.h * 16, ex = (d.exit ?? d.w >> 1) * 16; m = { id, room: 1, d, shell, pw, ph, ex, props: [], walls: [], seats: [], sol: [] };
+  const add = (id2, x, y, v) => { const D2 = PROPS[id2], q = { id: id2, x: Math.round(x), y: Math.round(y), v: v || 0, i: m.props.length }; m.props.push(q); if (D2.s && !D2.flat) m.sol.push([q.x + D2.s[0], q.y + D2.s[1], q.x + D2.s[0] + D2.s[2], q.y + D2.s[1] + D2.s[3]]); if (D2.s2) m.sol.push([q.x + D2.s2[0], q.y + D2.s2[1], q.x + D2.s2[0] + D2.s2[2], q.y + D2.s2[1] + D2.s2[3]]); if (Array.isArray(D2.sit)) for (const [a, b] of D2.sit) m.seats.push([q.x + a, q.y + b, id2]); return q; };
+  for (const tk of d.l.trim().split(/\s+/)) { const w = tk.includes('^'), [a, b] = tk.split(w ? '^' : '@'), [i2, v] = a.split('/'), [x, y] = b.split(',').map(Number); if (x > 100 && !w) continue; if (w) m.walls.push({ id: i2, v: +v || 0, x, y, wall: 1 }); else add(i2, x * 16, y * 16, +v || 0); }
+  if (d.flat && S) for (const k in S.home) if (S.home[k]) { const f = ITEMS[k]; if (f.wall !== undefined) m.walls.push({ id: f.id, v: f.v, x: f.wall, y: 7, wall: 1 }); else { const q = add(f.id, f.at[0] * 16, f.at[1] * 16, f.v); q.own = k; } }
+  m.clear = (x, y, w = 4) => { if (y > ph - 2) return Math.abs(x - ex) < 12 && y < ph + 10; if (x - w < 1 || x + w > pw - 1 || y < 9) return false; for (const s of m.sol) if (x + w > s[0] && x - w < s[2] && y > s[1] && y - 4 < s[3]) return false; return true; }; m.solidAt = (x, y) => !m.clear(x, y, 0); m.type = () => 9; cache.set(id, m); return m;
 }
