@@ -21,7 +21,7 @@ export const areaAt = (tx, ty) => AREAS.find(a => tx >= a[1] && ty >= a[2] && tx
 export const isCity = (tx, ty) => tx >= 22 && tx <= 142 && ty >= 61 && ty <= 150;
 
 /** id, x, y, look, tiles wide */
-const TOYS = [['greatlamp', 39, 92, 0, 3], ['capsule', 47, 88, 0, 1], ['capsule', 72, 118, 1, 1], ['capsule', 58, 73, 2, 1], ['capsule', 30, 148, 3, 1], ['capsule', 176, 77, 0, 1], ['capsule', 136, 88, 1, 1],
+const TOYS = [['greatlamp', 44, 99, 0, 3], ['capsule', 47, 88, 0, 1], ['capsule', 72, 118, 1, 1], ['capsule', 58, 73, 2, 1], ['capsule', 30, 148, 3, 1], ['capsule', 176, 77, 0, 1], ['capsule', 136, 88, 1, 1],
   ['drum', 39, 159, 0, 2], ['drum', 107, 74, 1, 2], ['drum', 69, 98, 2, 2], ['drum', 15, 122, 3, 2], ['drum', 27, 111, 0, 2], ['drum', 121, 141, 1, 2], ['drum', 186, 9, 2, 2], ['drum', 60, 91, 3, 2], ['drum', 77, 153, 0, 2], ['drum', 82, 46, 1, 2], ['drum', 191, 76, 2, 2], ['drum', 168, 162, 3, 2], ['drum', 24, 73, 1, 2], ['drum', 113, 131, 2, 2], ['drum', 98, 130, 0, 2],
   ['blocks', 169, 109, 0, 2], ['blocks', 116, 141, 1, 2], ['blocks', 66, 91, 2, 2], ['blocks', 63, 97, 4, 2], ['blocks2', 60, 97, 3, 2], ['blocks', 57, 97, 5, 2], ['blocks', 126, 119, 3, 2], ['blocks', 51, 142, 0, 2], ['blocks2', 53, 142, 1, 2], ['blocks', 187, 87, 2, 2], ['blocks', 23, 125, 4, 2], ['blocks2', 23, 129, 5, 2], ['blocks', 95, 107, 1, 2], ['blocks', 111, 124, 2, 2], ['blocks2', 113, 127, 0, 2], ['blocks', 139, 80, 4, 2], ['blocks2', 141, 83, 5, 2]];
 export function makeMap() {
@@ -173,7 +173,7 @@ export function makeMap() {
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) put('beds', 144 + i * 3, 78 + j * 3, (i * 2 + j) % 5, 2, 1); put('shed', 147, 76, 2, 3, 1); spot('plot', 145, 85); fill(144, 84, 4, 2, T.SOIL); take(144, 84, 4, 2);
 
   // toys left lying about: blocks to climb, trampolines, capsule machines and the lamp in the square
-  spot('lamp', 40, 92); for (const [id, x, y, v, w] of TOYS) { let ok = null; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [2, 0], [-2, 0], [0, -1], [1, 1], [-1, 1], [3, 0], [-3, 0]]) if ((ok = put(id, x + a, y + b, v, w, 1))) break; if (!ok) missed.push(id + x + ',' + y); else if (id === 'capsule') spot('cap' + x, ok.x >> 4, ok.y >> 4); }
+  spot('lamp', 45, 99); for (const [id, x, y, v, w] of TOYS) { let ok = null; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [2, 0], [-2, 0], [0, -1], [1, 1], [-1, 1], [3, 0], [-3, 0]]) if ((ok = put(id, x + a, y + b, v, w, 1))) break; if (!ok) missed.push(id + x + ',' + y); else if (id === 'capsule') spot('cap' + x, ok.x >> 4, ok.y >> 4); }
 
   // drop dressing that ended up inside something solid
   const keep = props.filter(p => { if (p.ns || p.fl || p.lm) return true; const x = p.x >> 4, y = (p.y - 2) >> 4; return inb(x, y) && !(so[at(x, y)] && t[at(x, y)] !== T.WATER) && !(t[at(x, y)] === T.RAIL); }); props.length = 0; props.push(...keep); for (let x = 0; x < W; x++) { for (const y of [0]) so[at(x, y)] = 1; } for (let y = 0; y < H; y++) { so[at(0, y)] = 1; so[at(W - 1, y)] = 1; }

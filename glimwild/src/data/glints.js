@@ -3,11 +3,11 @@
 export const GLINTS = [
   // Lanternside
   ['pip', 'Pip', 'poke', 36, 88, { p: ['lamp', 'street', 'iron'] }, 'I was a street lamp. I did one night. ONE.'],
-  ['button', 'Button', 'odd', 47, 98.6, {}, 'I kept very still. I blinked once. Drat.'],
+  ['button', 'Button', 'odd', 35.5, 100.4, {}, 'I kept very still. I blinked once. Drat.'],
   ['tock', 'Tock', 'still', 35, 92, { h: [11, 14], t: 'midday' }, 'You stopped! Nobody stops here at lunch.'],
   // Crown Park
   ['clover', 'Clover', 'follow', 58, 90.5, { l: [[62, 87], [66, 91], [66, 96.5], [73, 97]] }, 'That butterfly works for me.'],
-  ['boots', 'Boots', 'goal', 61.5, 93, { g: [58, 91.5] }, 'GOAL. I was the net.'],
+  ['boots', 'Boots', 'goal', 61.8, 93.7, { g: [58.2, 93.9] }, 'GOAL. I was the net.'],
   ['perch', 'Perch', 'top', 69, 91.8, { z: 26 }, 'I wanted to see what the statue sees. Pigeons. It sees pigeons.'],
   ['giggle', 'Giggle', 'poke', 62.5, 82.8, { p: ['topiary', 'bush', 'hedge'] }, 'Tee hee. HEE. Sorry. It is the leaves.'],
   // Posy Lane and Kettle Street
@@ -38,7 +38,7 @@ export const GLINTS = [
   ['notice', 'Notice', 'poke', 46.5, 118.8, { p: ['post', 'column'] }, 'LOST: one Glint. FOUND: one Glint. Efficient!'],
   ['tinder', 'Tinder', 'top', 114, 127.8, { z: 30 }, 'I built this. I did not. I sat on this.'],
   // Meridian Row
-  ['platform', 'Platform', 'hop', 61, 77, { l: [[0, 0], [1.5, 0], [3, -0.6], [4.5, 0], [6, 0], [7.5, -0.6]] }, 'Mind the gap! You minded every single gap.'],
+  ['platform', 'Platform', 'hop', 61, 78, { l: [[0, 0], [1.5, 0], [3, -0.6], [4.5, 0], [6, 0], [7.5, -0.6]] }, 'Mind the gap! You minded every single gap.'],
   ['dial', 'Dial', 'top', 106.5, 73.8, { z: 34 }, 'Nobody rings the ROOF of a phone box.'],
   ['quaver', 'Quaver', 'rings', 117, 77, { l: [[121, 76.8], [125, 77.4], [129, 76.8], [133, 77.4], [137, 77], [140, 80], [140, 84]] }, 'Uptown, allegro!'],
   ['fare', 'Fare', 'tram', 84.5, 74, { n: 7 }, 'Roof seats! No ticket! Do not tell the driver.'],
@@ -51,14 +51,14 @@ export const GLINTS = [
   // Old Docks
   ['crane', 'Crane', 'top', 134, 139.8, { z: 28 }, 'I am cargo. Fragile. This side up.'],
   ['barnacle', 'Barnacle', 'poke', 101.5, 146.8, { p: ['barrel', 'mooring', 'crates'] }, 'I have been in here since Tuesday. Which Tuesday?'],
-  ['splice', 'Splice', 'hop', 105, 147.6, { l: [[0, 0], [1.6, 0.4], [3.2, 0], [4.8, 0.4], [6.4, 0]] }, 'That is how sailors do it. Probably.'],
+  ['splice', 'Splice', 'hop', 103.6, 146.2, { l: [[0, 0], [1.6, 0.4], [3.2, 0], [4.8, 0.4], [6.4, 0]] }, 'That is how sailors do it. Probably.'],
   ['gulliver', 'Gulliver', 'follow', 118, 149, { l: [[123, 148], [123.5, 153], [123, 158], [124, 161.4]] }, 'End of the jetty. End of the chase. Hello.'],
   // West Sands and Lamp Rock
   ['sandy', 'Sandy', 'poke', 12.5, 123.8, { p: ['castle'] }, 'You squashed my house! It is fine. I can make a hundred.'],
   ['freckle', 'Freckle', 'top', 19.5, 124.8, { z: 38 }, 'Best tan on the beach. I am a light. I AM the tan.'],
-  ['shelly', 'Shelly', 'rings', 10, 104, { l: [[12, 108], [9.6, 112], [12.2, 116], [10, 120], [12.4, 124.6], [10, 129], [12.4, 134]] }, 'You run like the tide is after you.'],
+  ['shelly', 'Shelly', 'rings', 12, 109.8, { l: [[9, 111.2], [12.4, 113.4], [9.4, 118.6], [12.4, 122], [10, 125.2], [12.8, 129], [10, 132], [12.4, 134]] }, 'You run like the tide is after you.'],
   ['nine', 'Nine', 'still', 17, 152, { h: [19.6, 5.4], t: 'after dark' }, 'Seven, eight... there. Lovely, isn\'t it.'],
-  ['drift', 'Drift', 'goal', 13, 130, { g: [10, 132] }, 'Beach rules: no rules.'],
+  ['drift', 'Drift', 'goal', 13.6, 132.6, { g: [10.5, 132.9] }, 'Beach rules: no rules.'],
   // Fernley and the orchard
   ['teacake', 'Teacake', 'odd', 184, 67, {}, 'I entered the flower show. I came third.'],
   ['postie', 'Postie', 'poke', 171.5, 82.8, { p: ['letter'] }, 'I posted myself to somewhere nice. It was here.'],
@@ -71,7 +71,7 @@ export const GLINTS = [
   // Cuttle Cove
   ['cuttle', 'Cuttle', 'bounce', 169, 162.8, { r: 60, n: 6 }, 'I felt that in my knees. I do not HAVE knees.'],
   // Hush Woods
-  ['hush', 'Hush', 'still', 66.5, 12.8, { h: [19.6, 5.4], t: 'after dark' }, '...shh. ...you can talk now. ...actually, one more minute.'],
+  ['hush', 'Hush', 'still', 66, 12.1, { h: [19.6, 5.4], t: 'after dark' }, '...shh. ...you can talk now. ...actually, one more minute.'],
   ['nutkin', 'Nutkin', 'poke', 38, 39, { p: ['stump', 'oak', 'oak2', 'log'] }, 'The squirrels buried me. I think I was for winter.'],
   ['fern', 'Moss', 'follow', 37.4, 33, { l: [[42, 32], [47, 29.6], [53, 28], [60, 27.2], [66, 27.4]] }, 'Everybody gets lost here. Now you are lost with ME.'],
   // Mirror Lake and Highmoor

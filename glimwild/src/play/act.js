@@ -1,7 +1,7 @@
 // The stage every activity stands on: entering and leaving, score cards, and painted scenery.
 import { P, RGB } from '../art/pal.js';
 import { canvas } from '../art/shape.js';
-import { panel, button, text, width, wrap, LH } from '../ui/kit.js';
+import { panel, button, text, width, wrap, LH, round } from '../ui/kit.js';
 import { icon } from '../ui/icons.js';
 import { building } from '../art/build.js';
 import { landmark } from '../art/land.js';
@@ -11,18 +11,27 @@ import { hash, clamp, lerp, bayer, ease, TAU, fbm } from '../core/util.js';
 /** Put an activity on screen behind a curtain and hand back its result once the curtain has closed. */
 export async function show(g, a, kind = 'iris', d = 0.36) {
   let ok; const p = new Promise(r => { ok = r; });
-  a.res = v => { if (a.out) return; a.out = 1; if (a.opaque) g.fade(() => g.pop(a), kind, d).then(() => ok(v)); else { g.field.hud.off = 0; g.pop(a); ok(v); } };
+  a.hush = 0; a.res = v => { if (a.out) return; a.out = 1; if (a.opaque) g.fade(() => g.pop(a), kind, d).then(() => ok(v)); else { g.field.hud.off = 0; g.pop(a); ok(v); } };
   if (a.opaque) await g.fade(() => { a.begin?.(); g.push(a); }, kind, d); else { g.field.hud.off = 1; a.begin?.(); g.push(a); }
   return p;
 }
 
 export class Act {
-  constructor(g, o = {}) { this.g = g; this.f = g.field; this.t = 0; this.s = 0; this.st = 'ready'; this.opaque = true; this.pad = false; this.act = ''; Object.assign(this, o); }
+  constructor(g, o = {}) { this.g = g; this.f = g.field; this.t = 0; this.s = 0; this.st = 'ready'; this.opaque = true; this.pad = false; this.act = ''; this.js = []; Object.assign(this, o); }
+  /** Three, two, one. Hold everything still until it is over. */
+  count(dt) { if (this.cd === undefined) this.cd = 2.7; if (this.cd <= -0.7) return false; const o = Math.ceil(this.cd / 0.8); this.cd -= dt; const n = Math.ceil(this.cd / 0.8); if (n !== o && this.cd < 2.6) this.sfx(n > 0 ? 'count' : n === 0 ? 'count0' : 'x'); if (n > 0) { this.g.input.taps.length = 0; this.g.input.take('a'); return true; } return false; }
+  /** Say how good that was, loudly, where it happened. */
+  cheer(k, x, y) { this.js.push({ k, x, y, t: 0 }); }
+  /** The countdown and the shouting, over everything else. */
+  shout(u, scr) {
+    if (this.cd !== undefined && this.cd > -0.6 && this.cd < 2.4) { const n = Math.ceil(this.cd / 0.8), s = n > 0 ? String(n) : 'GO!', f = n > 0 ? 1 - (this.cd / 0.8 - (n - 1)) : -this.cd / 0.6, z = Math.max(1, Math.round((n > 0 ? 5 : 4) * (f < 0.2 ? 0.6 + ease.back(f / 0.2) * 0.4 : 1) * 2) / 2); if (f < 0.94) big(u, s, scr.w >> 1, Math.round(scr.h * 0.42), z, n > 0 ? ['', 'ember', 'gold', 'leaf'][n] : 'gold'); }
+    for (const j of this.js) { const [s, c, z] = SAY[j.k], k = j.t < 0.16 ? ease.back(j.t / 0.16) : 1; if (j.t < 0.7 || Math.floor(j.t * 20) & 1) big(u, s, Math.round(j.x), Math.round(j.y - Math.min(16, j.t * 40)), Math.max(1, Math.round(z * k * 2) / 2), c); }
+  }
   get S() { return this.g.S; }
   sfx(id, p) { this.g.audio.sfx(id, p); }
   to(st) { this.st = st; this.s = 0; }
   update(dt) {
-    this.t += dt; this.s += dt; if (this.out) return; const I = this.g.input, q = this.qr;
+    this.t += dt; this.s += dt; for (const j of this.js) j.t += dt; if (this.js.length && this.js[0].t > 0.9) this.js.shift(); if (this.out) return; const I = this.g.input, q = this.qr;
     if (this.st !== 'end' && (I.take('b') || I.take('back') || I.take('m') || q && I.tap(...q))) return this.leave(); this.step(dt, I);
   }
   step() {}
@@ -43,12 +52,21 @@ export class Act {
   tip(u, scr, s, k = 1) { if (k <= 0) return; const L = wrap(s, scr.w - 30 - (this.pad ? scr.hudR * 2 : 0)), h = L.length * LH + 7, w = Math.max(...L.map(l => width(l))) + 16, x = (scr.w - w) >> 1, y = scr.h - h - 5 - scr.in.b; panel(u, x, y, w, h, 'plain'); L.forEach((l, i) => text(u, l, scr.w >> 1, y + 5 + i * LH, P.cream[5], { al: 'c' })); }
   /** The score card. Returns 'again' or 'done' when chosen. */
   card(u, scr, o) {
-    const F = this.g.focus, k = ease.back(clamp(this.s * 3)), w = Math.min(scr.w - 12, 196), L = o.lines.flatMap(l => typeof l === 'string' ? wrap(l, w - 24).map(s => ({ s })) : [l]), h = 34 + L.length * 12 + 34, x = (scr.w - w) >> 1, y = Math.round((scr.h - h) / 2 + (1 - k) * scr.h * 0.5); F.begin(); panel(u, x, y, w, h, 'paper'); text(u, o.title, scr.w >> 1, y + 12, P.brick[1], { al: 'c', bold: 1 });
-    L.forEach((l, i) => { const Y = y + 30 + i * 12; if (l.a) { text(u, l.a, x + 16, Y, l.me ? P.ember[2] : P.umber[1]); text(u, l.b, x + w - 16 - width(l.b), Y, l.me ? P.ember[2] : P.umber[1]); } else text(u, l.s, scr.w >> 1, Y, P.umber[1], { al: 'c' }); });
+    const m = o.m && this.medal(o.m), F = this.g.focus, k = ease.back(clamp(this.s * 3)), w = Math.min(scr.w - 12, 196), L = o.lines.flatMap(l => typeof l === 'string' ? wrap(l, w - 24).map(s => ({ s })) : [l]), mh = m ? 42 : 0, h = 34 + L.length * 12 + 34 + mh, x = (scr.w - w) >> 1, y = Math.round((scr.h - h) / 2 + (1 - k) * scr.h * 0.5); F.begin(); panel(u, x, y, w, h, 'candy'); text(u, o.title, scr.w >> 1, y + 12, P.brick[1], { al: 'c', bold: 1 }); if (m) this.medals(u, scr.w >> 1, y + 25, m);
+    L.forEach((l, i) => { const Y = y + 30 + mh + i * 12; if (l.a) { text(u, l.a, x + 16, Y, l.me ? P.ember[2] : P.umber[1]); text(u, l.b, x + w - 16 - width(l.b), Y, l.me ? P.ember[2] : P.umber[1]); } else text(u, l.s, scr.w >> 1, Y, P.umber[1], { al: 'c' }); });
     const by = y + h - 31, two = o.again !== undefined, bw = two ? (w - 26) >> 1 : w - 20; if (this.s < 0.35 || this.out) return null; if (two && button(F, u, 'again', x + 10, by, bw, 22, o.again || 'Again')) return 'again'; if (button(F, u, 'done', x + w - 10 - bw, by, bw, 22, 'Done', { c: 'ember', first: 1 })) return 'done'; if (this.g.input.take('b')) return 'done'; return null;
   }
 }
 
+const SAY = { perfect: ['Perfect!', 'gold', 2], great: ['Great!', 'leaf', 2], good: ['Good', 'tide', 1], ok: ['OK', 'teal', 1], miss: ['Miss', 'stone', 1], combo: ['Combo!', 'rose', 1] };
+/** Fat outlined letters that can be any size. */
+export function big(u, s, x, y, z, ramp) { const w = width(s, 1); u.save(); u.translate(x, y); u.scale(z, z); u.translate(-Math.round(w / 2), -4); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1], [0, 2], [1, 2], [-1, 2]]) text(u, s, a, b, P.ink[0], { bold: 1 }); text(u, s, 0, 1, P[ramp][2], { bold: 1 }); text(u, s, 0, 0, P[ramp][4], { bold: 1 }); u.restore(); }
+const MED = [['stone', 'Bronze'], ['ember', 'Bronze'], ['frost', 'Silver'], ['gold', 'Gold']];
+Object.assign(Act.prototype, {
+  /** What this run earned, once. m = [game, score, bronze, silver, gold] */
+  medal(m) { if (this.md) return this.md; const [id, v, ...T] = m, S = this.S, n = T.filter(q => v >= q).length, had = S.rec[id] || 0; this.md = { n, had, T, v, id }; if (n > had) { S.rec[id] = n; const pay = [0, 5, 10, 20].slice(had + 1, n + 1).reduce((a, b) => a + b, 0); this.md.pay = pay; S.coins += pay; S.stats.earned += pay; this.g.autosave(1); } return this.md; },
+  medals(u, x, y, m) { for (let i = 0; i < 3; i++) { const on = m.n > i, at = 0.45 + i * 0.28, k = clamp((this.s - at) * 5), X = x + (i - 1) * 40, c = on && k > 0 ? [P.ember, P.frost, P.gold][i] : null, z = c ? ease.back(k) : 1; if (c && !this['mk' + i]) { this['mk' + i] = 1; this.sfx('medal', 0.84 + i * 0.12); } const r = Math.round(11 * z); if (c && k < 1) disc(u, X, y + 15, r + 5, P.cream[5]); u.fillStyle = c ? P.ember[2] : P.cream[2]; u.fillRect(X - 6, y, 4, 9); u.fillRect(X + 2, y, 4, 9); disc(u, X, y + 15, r, c ? P.umber[0] : P.tan[4]); disc(u, X, y + 15, r - 1, c ? c[i === 1 ? 3 : 3] : P.cream[3]); if (c) { disc(u, X - 1, y + 14, r - 4, c[4]); const q = Math.floor(this.t * 14 - i * 5) % 34; if (q < 14) { u.fillStyle = P.cream[5]; for (let j = -8; j < 8; j++) { const a = X - 8 + q + (j >> 1); if (Math.hypot(a - X, j) < r - 1) u.fillRect(a, y + 15 + j, 2, 1); } } } text(u, String(m.T[i]), X, y + 30, c ? P.umber[1] : P.umber[3], { al: 'c' }); } if (m.pay && this.s > 1.4) text(u, `+${m.pay}`, x + 74, y + 12, P.ember[2], { al: 'c', bold: 1 }); },
+});
 /** A way out you can see. */
 export function cross(u, x, y, c = P.cream[4]) { u.fillStyle = c; for (let i = -3; i <= 3; i++) { u.fillRect(x + i, y + i, 2, 1); u.fillRect(x + i, y - i, 2, 1); } }
 

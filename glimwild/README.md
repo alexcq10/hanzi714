@@ -1,6 +1,6 @@
 # Glimwild
 
-An open world pixel art game about exploring a city and the country around it, by day and by night. There is no fighting and nothing to collect but experiences. Everything here is original: the place, the people, the art, the music and the story.
+An open world pixel art game about exploring a city and the country around it, by day and by night. There is no fighting. Everything here is original: the place, the people, the art, the music and the story.
 
 You arrive in Glim on the evening train with a suitcase and a job. Pell & Daughter print the Guide to the city, and it has not been updated for forty years. Walk about, eat things, knock on doors, meet people, stay up late, and write it all down. One page of the old Guide has been cut out, and it used to be a tram line.
 
@@ -17,10 +17,18 @@ Then open `http://localhost:8000`. On GitHub Pages it lives at `/glimwild/`, and
 | | Touch | Keyboard | Gamepad |
 |---|---|---|---|
 | Move | left thumb | arrows or WASD | stick or d-pad |
-| Talk, open, use, choose | A | Z, J, Space or Enter | A |
-| Camera, go back | camera button | X, K or Backspace | B |
+| Talk, open, use, wave, choose | A | Z, J or Enter | A |
+| Hop (hold for higher, or to glide), go back | hop button | Space, X or K; Backspace goes back | B |
+| Camera | camera button | F or V | Y |
 | Bicycle | bike button | Shift, C or L | X |
 | Guide / map / stories | top buttons | Esc / M / Q | Start / Select / bumpers |
+
+Run for a moment and you break into a dash. Hop on awnings, drums and hay to bounce. Once you own the umbrella, holding hop lets you glide.
+
+- **Glints.** Sixty small lights are hiding, each behind its own little puzzle: something out of place, somewhere high up, a tune to play back, a tram to ride on top of. Take them home to the great lamp by the clock square for gifts.
+- **Today in Glim.** Three small things to do, new every morning.
+- **Capsule toys.** Twenty-four to find in the machines about town.
+- **Medals.** Bronze, silver and gold for eight of the activities.
 
 One game hour is 42 seconds. Shops keep hours, people keep routines, and some things only happen after dark.
 
@@ -28,8 +36,8 @@ One game hour is 42 seconds. Shops keep hours, people keep routines, and some th
 
 - `src/core` loop, input, saves, bitmap font, and the screen: a small canvas goes through one WebGL2 pass for light, water, clouds, weather and a palette-locked dither.
 - `src/art` the palette and every sprite, drawn from shapes in code. There are no image files apart from the app icon.
-- `src/world` the map (240 x 190 tiles, always the same place), rooms, the player, and everyone and everything that moves.
-- `src/play` things to do: arcade cabinets, fishing, rowing, darts, hoops, busking, the piano, a noodle bar shift, the telescope, films, the big wheel, tram and train rides, and the camera.
+- `src/world` the map (240 x 190 tiles, always the same place), rooms, the player, the Glints, and everyone and everything that moves, wobbles or rings when you touch it.
+- `src/play` things to do: arcade cabinets, fishing, rowing, darts, hoops, busking, the piano, a noodle bar shift, the telescope, films, the capsule machines, the big wheel, tram and train rides, and the camera.
 - `src/data` people, the Guide, items and shops, and the stories.
 - `src/ui` title, Guide, map, shops, dialogue and the on-screen display.
 - `src/audio` a four-voice chip synthesiser, the songs written as notes, and the sounds of the street.

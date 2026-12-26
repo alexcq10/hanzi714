@@ -14,7 +14,7 @@ export class Player extends Ent {
   feel(em, t = 0.7) { this.em = em; this.emT = t; }
   tick(dt) {
     const f = this.f, I = f.g.input, S = f.g.S; this.t += dt; this.sv += (-this.sq * 320 - this.sv * 17) * dt; this.sq += this.sv * dt; if (this.emT > 0 && (this.emT -= dt) <= 0) this.em = ''; if ((this.bl -= dt) < -0.12) this.bl = 1.6 + R() * 3.4; if (this.pep > 0) this.pep -= dt; if (this.gone) return;
-    if (f.busy) { this.vx *= 0.7; this.vy *= 0.7; this.dash = 0; this.runT = 0; if (this.auto) this.drive(dt); this.fly(dt, I); return; }
+    if (f.busy || f.g.top !== f) { this.vx *= 0.7; this.vy *= 0.7; this.dash = 0; this.runT = 0; if (this.auto) this.drive(dt); this.fly(dt, I); return; }
     let { x, y } = I.dir; const l = Math.hypot(x, y); if (this.sit) { if (I.take('b') || l > 0.4 && (this.sitT = (this.sitT || 0) + dt) > 0.12) f.stand(); return; } this.sitT = 0;
     // pace: a walk, a run, and after a good straight stretch, a dash
     const full = l > 0.92 || I.device === 'key', sp0 = Math.hypot(this.vx, this.vy), dot = sp0 > 1 && l > 0.1 ? (this.vx * x + this.vy * y) / (sp0 * l) : 1, wasDash = this.dash; if (!this.bike) {
@@ -39,7 +39,7 @@ export class Player extends Ent {
     const f = this.f, m = f.map, S = f.g.S; let top = this.on?.e ? (Math.abs(this.x - this.on.e.x) < this.on.e.w + 3 && Math.abs(this.y - this.on.e.y + 5) < 10 && !this.on.e.dead ? this.on : null) : null; if (!top) { const s = m.topAt(this.x, this.y, this.z), e = f.lid(this.x, this.y, this.z); top = e && (!s || e.top >= s[4]) ? { e, h: e.top } : s ? { s, h: s[4] } : null; } this.fl = top?.h || 0; this.over = top;
     if (!this.air) { if (this.z > this.fl + 1.5) { this.air = 0.001; this.coy = 0.09; this.vz = 0; this.on = null; this.cut = 1; } else { this.z = this.fl; this.on = top; if (!top && !f.busy && m.clear(this.x, this.y, 5)) { if ((this.sfT = (this.sfT || 0) + dt) > 0.15) { this.safe = [this.x, this.y]; this.sfT = 0; } } return; } }
     this.air += dt; this.coy -= dt; if (!this.cut && this.air > 0.09 && !I.down('b') && this.vz > 66) { this.vz = 66; this.cut = 1; }
-    this.gl = !f.busy && this.vz < 8 && this.air > 0.16 && S.items.brolly && !this.bike && I.down('b') ? (this.gl || 0) + dt : 0; this.vz -= G * (this.vz < 0 ? 1.12 : 1) * dt; if (this.gl) { if (this.vz < -26) this.vz = -26; if (this.gl <= dt * 1.5) f.sfx('fwip'); tally(f, 'glide', this.gl); } this.z += this.vz * dt;
+    this.gl = !f.busy && f.g.top === f && this.vz < 8 && this.air > 0.16 && S.items.brolly && !this.bike && I.down('b') ? (this.gl || 0) + dt : 0; this.vz -= G * (this.vz < 0 ? 1.12 : 1) * dt; if (this.gl) { if (this.vz < -26) this.vz = -26; if (this.gl <= dt * 1.5) f.sfx('fwip'); tally(f, 'glide', this.gl); } this.z += this.vz * dt;
     if (this.vz <= 0 && this.z <= this.fl) { const v = -this.vz; this.z = this.fl; this.vz = 0; this.gl = 0; const t = this.air; this.air = 0; this.on = top; this.land(v, top, t); }
   }
   land(v, top, t) {
@@ -49,7 +49,7 @@ export class Player extends Ent {
   /** Into the drink, and politely back out of it. */
   dunk() { const f = this.f, S = f.g.S; f.sfx('splash'); for (let i = 0; i < 22; i++) f.part(this.x + (R() - 0.5) * 10, this.y - 2, { vx: (R() - 0.5) * 90, vy: -60 - R() * 80, g: 260, d: 0.7, c: P.frost[3 + (i % 3)], s: 1 + (i & 1) }); this.gone = 1; this.vx = this.vy = 0; this.bike = false; this.dash = this.runT = 0; f.busy++; S.stats.dunks = (S.stats.dunks || 0) + 1; f.g.wait(0.75).then(() => { const q = f.free(...this.safe) || this.safe; this.x = q[0]; this.y = q[1]; this.z = 0; this.fl = 0; this.on = null; this.gone = 0; this.vz = 90; this.z = 0.5; this.air = 0.001; this.cut = 1; f.busy--; this.wetT = 2.4; this.feel('s', 1.2); f.sfx('plop'); tally(f, 'dunk'); if (!S.tip.dunk) { S.tip.dunk = 1; f.g.toast('Glim is not for swimming in. Not in that scarf.', 'drop', 3); } }); }
   /** Whatever you are standing on may be on its way somewhere. */
-  carry() { const e = this.on?.e; if (!e) { this.cx0 = null; return; } if (this.cx0 && this.cx0.e === e) { this.x += e.x - this.cx0.x; this.y += e.y - this.cx0.y; if (Math.abs(e.x - this.cx0.x) > 0.05) tally(this.f, e.tram ? 'tramtop' : 'cartop', 1 / 60); } this.cx0 = { e, x: e.x, y: e.y }; }
+  carry(dt) { const e = this.on?.e; if (!e) { this.cx0 = null; return; } if (this.cx0 && this.cx0.e === e) { this.x += e.x - this.cx0.x; this.y += e.y - this.cx0.y; if (Math.abs(e.x - this.cx0.x) > 0.05) tally(this.f, e.tram ? 'tramtop' : 'cartop', dt); } this.cx0 = { e, x: e.x, y: e.y }; }
   drive(dt) { const a = this.auto, dx = a.x - this.x, dy = a.y - this.y, d = Math.hypot(dx, dy), s = (a.sp || 60) * dt; this.fr += s / 9.4; if (d <= s) { this.x = a.x; this.y = a.y; this.auto = null; this.fr = 0; a.ok(); } else { this.x += dx / d * s; this.y += dy / d * s; this.dir = face(dx, dy); } }
   move(dx, dy) {
     const m = this.f.map, w = this.bike ? 6 : 4, z = this.z, n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 3) || 1; let hit = 0; dx /= n; dy /= n; for (let i = 0; i < n; i++) {
