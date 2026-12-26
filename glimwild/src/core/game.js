@@ -14,19 +14,20 @@ import { CHAPTER, entry, key, count, done, total } from '../data/guide.js';
 import { Story } from '../data/story.js';
 import { Menu, Shop, Wardrobe, Salon } from '../ui/menus.js';
 import { Photo } from '../play/photo.js';
+import { Capsule } from '../play/capsule.js';
 import { Credits } from '../ui/title.js';
 import { clamp, ease } from './util.js';
 
 export class Game {
   constructor(el) {
-    this.scr = new Screen(el); this.input = new Input(this.scr); this.audio = new Audio(); this.focus = new Focus(this); this.scenes = []; this.S = fresh(); const o = readOpts(); if (o) Object.assign(this.S.opts, o); this.toasts = []; this.timers = []; this.tr = null; this.story = new Story(this); this.field = null; this.applyOpts(); this.input.onAny = () => this.audio.unlock();
+    this.scr = new Screen(el); this.input = new Input(this.scr); this.audio = new Audio(); this.focus = new Focus(this); this.scenes = []; this.S = fresh(); const o = readOpts(); if (o) Object.assign(this.S.opts, o); this.toasts = []; this.timers = []; this.tr = null; this.story = new Story(this); this.field = null; this.applyOpts(); this.input.onAny = () => this.audio.unlock(); this.input.world = () => !!this.field && this.top === this.field && !this.field.busy;
     addEventListener('resize', () => this.resize()); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250)); document.addEventListener('visibilitychange', () => { this.audio.pause(document.hidden); if (document.hidden) this.autosave(1); }); addEventListener('pagehide', () => this.autosave(1));
   }
   resize() { this.scr.resize(); this.onLayout?.(); }
   applyOpts() { const o = this.S.opts; this.audio.setVol({ music: o.music, sfx: o.sfx }); this.scr.filter = o.filter; writeOpts(o); }
   get top() { return this.scenes[this.scenes.length - 1]; }
-  push(s) { this.scenes.push(s); this.focus.id = null; this.focus.items = []; this.input.end(); this.onScene?.(); return s; }
-  pop(s) { const i = s ? this.scenes.indexOf(s) : this.scenes.length - 1; if (i >= 0) this.scenes.splice(i, 1); this.focus.id = null; this.focus.items = []; this.input.end(); this.onScene?.(); }
+  push(s) { this.scenes.push(s); this.audio.muffle(!!s.hush); this.focus.id = null; this.focus.items = []; this.input.end(); this.onScene?.(); return s; }
+  pop(s) { const i = s ? this.scenes.indexOf(s) : this.scenes.length - 1; if (i >= 0) this.scenes.splice(i, 1); this.audio.muffle(!!this.top?.hush); this.focus.id = null; this.focus.items = []; this.input.end(); this.onScene?.(); }
   /** Show a scene and wait for whatever it hands back. */
   run(s) { return new Promise(ok => { s.res = v => { this.pop(s); ok(v); }; this.push(s); }); }
   // ── loop ──
@@ -48,19 +49,21 @@ export class Game {
   iconOf(id) { return 'item:' + id; }
   toast(s, ic, d = 2.6) { if (this.toasts.some(q => q.s === s)) return; this.toasts.push({ s, ic, t: 0, d, w: this.top !== this.field && this.top?.opaque ? 0 : 1 }); if (this.toasts.length > 3) this.toasts.shift(); }
   /** A tip about the street waits until the book is shut again, and until the name of the place has had its turn. */
-  held(q) { return q.w && (this.top !== this.field ? this.top?.opaque : q.t === 0 && this.field?.hud.ban && !this.field.hud.off); }
+  held(q) { return this.field?.hud.glint || this.top?.hush && q.w || q.w && (this.top !== this.field ? this.top?.opaque : q.t === 0 && this.field?.hud.ban && !this.field.hud.off); }
   drawToasts(g, s) { const f = this.field, nar = s.w < 250, fld = this.top === f; let y = 5 + s.in.t + (fld ? nar ? 46 : 0 : 0) + (f?.hud.ban && fld ? Math.round(s.h * (nar ? 0.27 : 0.2)) + 24 - (nar ? 46 : 0) : 0); if (nar && fld && f.hud.gr) y = Math.max(y, f.hud.gr[1] + 5); for (const q of this.toasts) { if (this.held(q)) continue; const room = Math.min(210, (nar ? s.w : s.w - 150 - s.hudR) - 40 - s.in.l - s.in.r), L = wrap(q.s, room), it = q.ic?.startsWith('item:'), c = q.ic ? it ? thing(q.ic.slice(5)) : hasIcon(q.ic) ? icon(q.ic) : null : null, iw = c ? c.width + 6 : 0, w = Math.max(...L.map(l => width(l))) + iw + 18, h = Math.max(L.length * LH + 9, c ? c.height + 5 : 0), k = q.t < 0.2 ? ease.out(q.t / 0.2) : q.t > q.d - 0.25 ? clamp((q.d - q.t) / 0.25) : 1, Y = Math.round(y - (1 - k) * (h + 6)), x = ((s.w - w) >> 1) + (nar || !fld ? 0 : (s.in.l - s.in.r - s.hudR + 60) >> 1); if (k > 0.05) { panel(g, x, Y, w, h, 'plain'); if (c) g.drawImage(c, x + 7, Y + (h - c.height >> 1)); L.forEach((l, i) => text(g, l, x + 9 + iw, Y + (h - L.length * LH >> 1) + 2 + i * LH, P.cream[5])); } y += Math.round((h + 3) * k); } }
   // ── the book ──
   clock() { const h = this.S.time, hh = Math.floor(h), mm = Math.floor((h - hh) * 6) * 10; return `${(hh + 11) % 12 + 1}:${String(mm).padStart(2, '0')}${hh < 12 ? 'am' : 'pm'}`; }
   /** Write something in the Guide, once, and be paid for it. */
-  note(c, id) { const S = this.S, e = entry(c, id), k = key(c, id); if (!e || S.guide[k]) return false; S.guide[k] = S.day; const C = CHAPTER[c]; S.coins += C.pay; S.stats.earned += C.pay; this.field?.hud.card(c, e, C.pay); this.audio.sfx('stamp'); if (count(S, c) === C.l.length) { S.coins += 60; setTimeout(() => { this.audio.jingle('win'); this.toast(`Chapter finished: ${C.n}  +60`, C.ic, 4); }, 900); } if (done(S) === total) setTimeout(() => this.toast('Every page is full. Show Odette.', 'book', 5), 2200); return true; }
+  note(c, id) { const S = this.S, e = entry(c, id), k = key(c, id); if (!e || S.guide[k]) return false; S.guide[k] = S.day; this.field?.joy.on('note', 1); const C = CHAPTER[c]; S.coins += C.pay; S.stats.earned += C.pay; this.field?.hud.card(c, e, C.pay); this.audio.sfx('stamp'); if (count(S, c) === C.l.length) { S.coins += 60; setTimeout(() => { this.audio.jingle('win'); this.toast(`Chapter finished: ${C.n}  +60`, C.ic, 4); }, 900); } if (done(S) === total) setTimeout(() => this.toast('Every page is full. Show Odette.', 'book', 5), 2200); return true; }
   /** Eat something, right here. */
-  eat(id, free) { const S = this.S, d = ITEMS[id]; if (!free && S.items[id] > 0) S.items[id]--; this.audio.sfx('munch'); if (d.fx === 'pep' && this.field) this.field.pl.pep = Math.max(this.field.pl.pep, 150); if (!this.note('dish', d.dish)) this.toast(d.fx === 'pep' ? 'A spring in your step' : 'Delicious', this.iconOf(id), 1.6); }
+  eat(id, free) { const S = this.S, d = ITEMS[id]; if (!free && S.items[id] > 0) S.items[id]--; this.audio.sfx('munch'); this.field?.joy.on('eat', 1); if (d.fx === 'pep' && this.field) this.field.pl.pep = Math.max(this.field.pl.pep, 150); if (!this.note('dish', d.dish)) this.toast(d.fx === 'pep' ? 'A spring in your step' : 'Delicious', this.iconOf(id), 1.6); }
   // ── big scenes ──
   menu(tab) { if (this.tr) return; this.audio.sfx('open'); this.push(new Menu(this, tab)); }
   shop(id) { this.audio.sfx('open'); return this.run(new Shop(this, id)); }
   wardrobe() { this.audio.sfx('open'); return this.run(new Wardrobe(this)); }
   salon() { this.audio.sfx('open'); return this.run(new Salon(this)); }
+  /** Turn the handle on a capsule machine. */
+  capsule(v) { return this.run(new Capsule(this, v)); }
   photo() { if (this.tr) return; this.push(new Photo(this)); }
   credits() { return this.run(new Credits(this)); }
   autosave(q) { if (!this.field || !this.S.flags.started || this.top !== this.field && !q) return; if (this.field.busy && !q) return; write(this.S); }

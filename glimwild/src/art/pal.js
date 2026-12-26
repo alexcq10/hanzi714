@@ -25,6 +25,12 @@ export const P = {
   cyan:   ['#062a3a', '#0d6a7a', '#1fc4d0', '#7af4ee', '#cffffa', '#f4ffff'],
   lav:    ['#2a1f52', '#53408c', '#8068c0', '#a894dc', '#cfc2f0', '#f0eafc'],
   umber:  ['#1c0e16', '#42222a', '#744238', '#a0644c', '#c58c6c', '#e6bc98'],
+  // close-toned ramps, for ground that sits quietly under everything else
+  turf:   ['#1f5a3c', '#2f8646', '#45a64a', '#5dbd4e', '#7bd25a', '#b2ec70'],
+  way:    ['#6d4630', '#a9734a', '#c9965f', '#deb07a', '#edc998', '#fae5be'],
+  pav:    ['#596079', '#8790a6', '#a7afc2', '#c2c9d8', '#d5dbe6', '#eef1f6'],
+  ter:    ['#6e3a30', '#a8604a', '#c87f5e', '#dc9872', '#eab08a', '#f7d1b0'],
+  tar:    ['#33374a', '#454a60', '#545b73', '#606882', '#757d98', '#9aa2b8'],
 };
 export const RAMPS = Object.keys(P);
 export const rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

@@ -8,26 +8,27 @@ html, body { height: 100%; overflow: hidden; background: var(--ink); overscroll-
 #view { display: block; image-rendering: pixelated; touch-action: none; flex: none; }
 #pad { position: absolute; inset: 0; pointer-events: none; }
 [data-device="desk"] #pad { display: none; }
-#pad button { position: absolute; pointer-events: auto; touch-action: none; border: 0; padding: 0; border-radius: 50%; width: 60px; height: 60px; color: var(--cream); font: inherit; background: rgba(27, 24, 48, .62); box-shadow: inset 0 0 0 3px rgba(244, 230, 196, .38), inset 0 -6px 0 rgba(11, 10, 22, .4); transition: transform .06s; }
-#pad button.on { transform: scale(.92); background: rgba(246, 198, 80, .55); }
+#pad button { position: absolute; pointer-events: auto; touch-action: none; border: 0; padding: 0; border-radius: 50%; width: 60px; height: 60px; color: var(--cream); font: inherit; --c: 62, 56, 104; background: rgba(var(--c), .72); box-shadow: inset 0 0 0 3px rgba(255, 246, 220, .5), inset 0 -7px 0 rgba(11, 10, 22, .3), 0 5px 0 rgba(11, 10, 34, .45); transition: transform .12s cubic-bezier(.3, 2.2, .5, 1), box-shadow .06s; }
+#pad button.on { transform: translateY(4px) scale(.95); box-shadow: inset 0 0 0 3px #fff6dc, inset 0 -3px 0 rgba(11, 10, 22, .3), 0 1px 0 rgba(11, 10, 34, .45); }
+#act { --c: 226, 74, 58 !important; } #art { --c: 240, 176, 48 !important; color: #4a2416 !important; } #roll { --c: 52, 138, 214 !important; }
 #pad button i { display: block; width: 33px; height: 33px; margin: auto; background: var(--i) center / contain no-repeat; image-rendering: pixelated; }
 #left { position: absolute; left: 0; top: 24%; bottom: 0; width: 46%; pointer-events: auto; touch-action: none; }
 #stick { position: absolute; left: calc(env(safe-area-inset-left) + 88px); top: calc(100% - env(safe-area-inset-bottom) - 84px); width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; background: rgba(27, 24, 48, .34); box-shadow: inset 0 0 0 3px rgba(244, 230, 196, .26); opacity: .7; }
 #stick.on { opacity: 1; }
 #nub { position: absolute; left: 31px; top: 31px; width: 50px; height: 50px; border-radius: 50%; background: rgba(244, 230, 196, .5); box-shadow: inset 0 -5px 0 rgba(11, 10, 22, .28); }
 #right { position: absolute; right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); width: 210px; height: 190px; }
-#act { right: 22px; bottom: 26px; width: 80px !important; height: 80px !important; font-size: 28px !important; background: rgba(216, 69, 58, .72) !important; }
+#act { right: 22px; bottom: 26px; width: 80px !important; height: 80px !important; font-size: 28px !important; }
 #act b { font: inherit; }
 #act.use b { font-size: 0; }
 #act.use::after { content: attr(data-s); font-size: 15px; }
-#act.use { background: rgba(94, 160, 84, .82) !important; }
+#act.use { --c: 72, 170, 84 !important; background: rgba(var(--c), .9) !important; }
 #art { right: 112px; bottom: 22px; width: 66px !important; height: 66px !important; }
 #roll { right: 84px; bottom: 104px; width: 54px !important; height: 54px !important; }
 #roll i { width: 27px !important; height: 27px !important; }
 #tools { position: absolute; right: calc(env(safe-area-inset-right) + 8px); top: calc(env(safe-area-inset-top) + 6px); display: flex; gap: 6px; }
 #tools button { position: static; width: 46px; height: 44px; border-radius: 12px; }
 #tools button i { width: 27px; height: 27px; }
-[data-cam="0"] #art, [data-cam="0"] #tools, [data-bike="0"] #roll { visibility: hidden; }
+[data-cam="0"] #tools, [data-bike="0"] #roll { visibility: hidden; }
 [data-shape="wide"][data-mode="ui"] #pad { display: none; }
 [data-shape="wide"][data-mode="play"] #tools, [data-shape="wide"][data-mode="play"] #roll { visibility: hidden; }
 [data-mode="play"] #art, [data-shape="tall"][data-mode="ui"] #art { visibility: visible; }
@@ -36,17 +37,18 @@ html, body { height: 100%; overflow: hidden; background: var(--ink); overscroll-
 #act.use.long::after { font-size: 13px; padding: 0 5px; display: block; line-height: 1.1; }
 /* upright: a little handheld */
 [data-shape="tall"][data-device="touch"] #screen { top: env(safe-area-inset-top); bottom: calc(41% + env(safe-area-inset-bottom) * .5); }
-[data-shape="tall"] #pad { top: calc(59% - env(safe-area-inset-bottom) * .5); background: linear-gradient(#14565a, #0a323c); border-top: 3px solid #c89a4a; }
-[data-shape="tall"] #pad::before { content: ""; position: absolute; inset: 6px 10px auto; height: 3px; background: repeating-linear-gradient(90deg, #c89a4a 0 6px, transparent 6px 12px); opacity: .45; }
+[data-shape="tall"] #pad { top: calc(59% - env(safe-area-inset-bottom) * .5); background: radial-gradient(circle at 12px 12px, rgba(255, 255, 255, .05) 3px, transparent 3.5px) 0 0 / 24px 24px, linear-gradient(#24a096, #14707a 70%, #0f5a66); border-top: 5px solid #fbe9c0; box-shadow: inset 0 6px 0 rgba(8, 40, 50, .35); }
 [data-shape="tall"] #left { top: 50px; width: 50%; }
-[data-shape="tall"] #stick { left: 50%; top: 50%; width: 136px; height: 136px; margin: -78px 0 0 -68px; background: #062630; opacity: 1; box-shadow: inset 0 0 0 3px #1f7a78; }
-[data-shape="tall"] #nub { left: 41px; top: 41px; width: 54px; height: 54px; background: #c89a4a; }
+[data-shape="tall"] #stick { left: 50%; top: 50%; width: 136px; height: 136px; margin: -78px 0 0 -68px; background: #0b4550; opacity: 1; box-shadow: inset 0 6px 0 rgba(4, 24, 32, .5), 0 0 0 4px rgba(255, 246, 220, .22); }
+[data-shape="tall"] #nub { left: 41px; top: 41px; width: 54px; height: 54px; background: radial-gradient(circle at 38% 32%, #fffbe9 0 18%, #fbe9c0 19% 60%, #ecc98a 61%); box-shadow: 0 6px 0 rgba(4, 24, 32, .5), inset 0 -4px 0 rgba(160, 96, 40, .35); }
+[data-shape="tall"] #pad button { background: rgb(var(--c)); }
+[data-shape="tall"] #act.use { background: rgb(72, 170, 84) !important; }
 [data-shape="tall"] #right { width: 50%; height: auto; top: 50px; bottom: 0; }
 [data-shape="tall"] #act { right: 16px; bottom: auto; top: calc(50% - 62px); }
 [data-shape="tall"] #art { right: 100px; top: calc(50% - 18px); bottom: auto; }
 [data-shape="tall"] #roll { right: 40px; top: calc(50% + 32px); bottom: auto; }
-[data-shape="tall"] #tools { top: 14px; right: auto; left: 50%; transform: translateX(-50%); gap: 12px; }
-[data-shape="tall"] #tools button { width: 66px; height: 44px; }
+[data-shape="tall"] #tools { top: 14px; right: auto; left: 50%; transform: translateX(-50%); gap: 10px; }
+[data-shape="tall"] #tools button { width: 66px; height: 44px; --c: 18, 78, 92; box-shadow: inset 0 0 0 2px rgba(255, 246, 220, .35), 0 4px 0 rgba(6, 34, 44, .6); }
 [data-shape="tall"] #left, [data-shape="tall"] #right { top: 60px; }
 @media (min-height: 760px) {
   [data-shape="tall"] #stick { width: 158px; height: 158px; margin: -92px 0 0 -79px; }

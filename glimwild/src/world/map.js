@@ -1,6 +1,7 @@
 // The whole of Glim and the Wild on one map: 240 by 190 tiles, laid out by hand and dressed by rule, the same every time.
 import { rng, hash, fbm, vnoise, clamp } from '../core/util.js';
 import { PROPS } from '../art/props.js';
+import { TOPS } from './tops.js';
 
 export const W = 240, H = 190;
 export const T = { SEA: 0, WATER: 1, SAND: 2, GRASS: 3, MEADOW: 4, FOREST: 5, DIRT: 6, SOIL: 7, ROAD: 8, PAVE: 9, COBBLE: 10, BRICK: 11, DECK: 12, QUAY: 13, PLAZA: 14, MOOR: 15, ROCK: 16, CLIFF: 17, YARD: 18, ZEBRA: 19, RAIL: 20, LAWN: 22, STEPS: 23 };
@@ -19,8 +20,12 @@ const AREAS = [ // name, x0, y0, x1, y1, kind of person, tune
 export const areaAt = (tx, ty) => AREAS.find(a => tx >= a[1] && ty >= a[2] && tx <= a[3] && ty <= a[4]);
 export const isCity = (tx, ty) => tx >= 22 && tx <= 142 && ty >= 61 && ty <= 150;
 
+/** id, x, y, look, tiles wide */
+const TOYS = [['greatlamp', 39, 92, 0, 3], ['capsule', 47, 88, 0, 1], ['capsule', 72, 118, 1, 1], ['capsule', 58, 73, 2, 1], ['capsule', 30, 148, 3, 1], ['capsule', 176, 77, 0, 1], ['capsule', 136, 88, 1, 1],
+  ['drum', 39, 159, 0, 2], ['drum', 107, 74, 1, 2], ['drum', 69, 98, 2, 2], ['drum', 15, 122, 3, 2], ['drum', 27, 111, 0, 2], ['drum', 121, 141, 1, 2], ['drum', 186, 9, 2, 2], ['drum', 60, 91, 3, 2], ['drum', 77, 153, 0, 2], ['drum', 82, 46, 1, 2], ['drum', 191, 76, 2, 2], ['drum', 168, 162, 3, 2], ['drum', 24, 73, 1, 2], ['drum', 113, 131, 2, 2], ['drum', 98, 130, 0, 2],
+  ['blocks', 169, 109, 0, 2], ['blocks', 116, 141, 1, 2], ['blocks', 66, 91, 2, 2], ['blocks', 63, 97, 4, 2], ['blocks2', 60, 97, 3, 2], ['blocks', 57, 97, 5, 2], ['blocks', 126, 119, 3, 2], ['blocks', 51, 142, 0, 2], ['blocks2', 53, 142, 1, 2], ['blocks', 187, 87, 2, 2], ['blocks', 23, 125, 4, 2], ['blocks2', 23, 129, 5, 2], ['blocks', 95, 107, 1, 2], ['blocks', 111, 124, 2, 2], ['blocks2', 113, 127, 0, 2], ['blocks', 139, 80, 4, 2], ['blocks2', 141, 83, 5, 2]];
 export function makeMap() {
-  const r = rng(4096), t = new Uint8Array(W * H).fill(T.GRASS), so = new Uint8Array(W * H), oc = new Uint8Array(W * H), sd = new Uint8Array(W * H), at = (x, y) => y * W + x, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+  const r = rng(4096), t = new Uint8Array(W * H).fill(T.GRASS), so = new Uint8Array(W * H), oc = new Uint8Array(W * H), sd = new Uint8Array(W * H), wl = new Uint8Array(W * H), at = (x, y) => y * W + x, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const props = [], blds = [], spots = {}, doors = [], seats = [], lights = [];
   const fill = (x, y, w, h, k, o = {}) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (inb(i, j)) { t[at(i, j)] = k; if (o.so !== undefined) so[at(i, j)] = o.so; if (o.oc !== undefined) oc[at(i, j)] = o.oc; } };
   const free = (x, y, w = 1, h = 1) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (!inb(i, j) || oc[at(i, j)] || so[at(i, j)]) return false; return true; };
@@ -29,10 +34,10 @@ export function makeMap() {
   const add = (id, px, py, v = -1, o) => { const d = PROPS[id], q = { id, x: Math.round(px), y: Math.round(py), v: v < 0 ? r.int(0, (d?.v || 1) - 1) : v, ...o }; props.push(q); if (d?.sit) for (const [a, b] of d.sit) seats.push([q.x + a, q.y + b, id]); return q; };
   /** Same, by tile, only if there is room. */
   const put = (id, tx, ty, v = -1, w = 1, h = 1, o) => { if (!free(tx, ty - h + 1, w, h)) return null; take(tx, ty - h + 1, w, h); return add(id, tx * 16 + w * 8, ty * 16 + 13, v, o); };
-  const spot = (id, tx, ty, o) => spots[id] = { x: tx * 16 + 8, y: ty * 16 + 10, ...o };
+  const missed = [], spot = (id, tx, ty, o) => spots[id] = { x: tx * 16 + 8, y: ty * 16 + 10, ...o };
   const door = (id, px, yb, o) => { const x = Math.floor(px / 16); doors.push({ id, x: px, y: (yb + 1) * 16, ...o }); take(x - 1, yb + 1, 3, 2, 2); };
-  const build = (x, yb, s, id) => { const nf = s.floors ?? 2, wh = (s.gf ?? 38) + nf * (s.fh ?? 27) + 6, rh = s.dep ?? ((s.roof || 'flat') === 'flat' ? 34 : 36), d = Math.min(s.rows || 8, Math.ceil((wh + rh - 8) / 16)); const b = { x: x * 16, y: (yb + 1) * 16, w: s.w, d, s: { seed: x * 7 + yb * 3, ...s }, id }; blds.push(b); fill(x, yb - d + 1, s.w, d, T.YARD, { so: 1, oc: 1 }); const dx = b.x + (s.door ?? Math.floor(s.w / 2)) * 16 + 8; take(x, yb + 1, s.w, 1, 3); if (id) door(id, dx, yb); else door('k' + blds.length, dx, yb, { knock: 1, home: s.home }); return b; };
-  const mark = (id, x, yb, room) => { const [w, d, dx] = LM[id], b = { x: x * 16, y: (yb + 1) * 16, w, d, lm: id, id: room }; blds.push(b); for (let j = yb - d + 1; j <= yb; j++) for (let i = x; i < x + w; i++) { so[at(i, j)] = 1; oc[at(i, j)] = 1; } take(x, yb + 1, w, 1, 3); if (room) door(room, b.x + dx, yb); return b; };
+  const build = (x, yb, s, id) => { const nf = s.floors ?? 2, wh = (s.gf ?? 38) + nf * (s.fh ?? 27) + 6, rh = s.dep ?? ((s.roof || 'flat') === 'flat' ? 34 : 36), d = Math.min(s.rows || 8, Math.ceil((wh + rh - 8) / 16)); const b = { x: x * 16, y: (yb + 1) * 16, w: s.w, d, s: { seed: x * 7 + yb * 3, ...s }, id }; blds.push(b); fill(x, yb - d + 1, s.w, d, T.YARD, { so: 1, oc: 1 }); for (let j = yb - d + 1; j <= yb; j++) for (let i = x; i < x + s.w; i++) if (inb(i, j)) wl[at(i, j)] = 1; const dx = b.x + (s.door ?? Math.floor(s.w / 2)) * 16 + 8; take(x, yb + 1, s.w, 1, 3); if (id) door(id, dx, yb); else door('k' + blds.length, dx, yb, { knock: 1, home: s.home }); return b; };
+  const mark = (id, x, yb, room) => { const [w, d, dx] = LM[id], b = { x: x * 16, y: (yb + 1) * 16, w, d, lm: id, id: room }; blds.push(b); for (let j = yb - d + 1; j <= yb; j++) for (let i = x; i < x + w; i++) { so[at(i, j)] = 1; oc[at(i, j)] = 1; wl[at(i, j)] = 1; } take(x, yb + 1, w, 1, 3); if (room) door(room, b.x + dx, yb); return b; };
   const path = (pts, w = 2, k = T.DIRT) => { for (let i = 0; i + 1 < pts.length; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2); for (let j = 0; j <= n; j++) { const x = x0 + (x1 - x0) * j / n + Math.sin(j / 7 + i) * 0.7 * (k === T.DIRT ? 1 : 0), y = y0 + (y1 - y0) * j / n; for (let b = 0; b < w; b++) for (let a = 0; a < w; a++) { const X = Math.round(x) + a, Y = Math.round(y) + b; if (!inb(X, Y)) continue; const q = t[at(X, Y)]; if (so[at(X, Y)] && q !== T.CLIFF && q !== T.WATER) continue; if (q === T.WATER || q === T.SEA) { t[at(X, Y)] = T.DECK; so[at(X, Y)] = 0; } else if (q === T.CLIFF) { t[at(X, Y)] = T.STEPS; so[at(X, Y)] = 0; } else if (!URBAN.has(q) || k !== T.DIRT) t[at(X, Y)] = k; oc[at(X, Y)] = 2; } } } };
   const blob = (cx, cy, rx, ry, k, o = {}) => { for (let y = Math.floor(cy - ry - 2); y <= cy + ry + 2; y++) for (let x = Math.floor(cx - rx - 2); x <= cx + rx + 2; x++) if (inb(x, y) && ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (fbm(x / 5, y / 5, 3) - 0.5) * (o.j ?? 0.5) < 1 && (!o.on || o.on.includes(t[at(x, y)]))) { t[at(x, y)] = k; if (o.so !== undefined) so[at(x, y)] = o.so; } };
 
@@ -167,17 +172,24 @@ export function makeMap() {
   // allotments by Kettle Street's end
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) put('beds', 144 + i * 3, 78 + j * 3, (i * 2 + j) % 5, 2, 1); put('shed', 147, 76, 2, 3, 1); spot('plot', 145, 85); fill(144, 84, 4, 2, T.SOIL); take(144, 84, 4, 2);
 
+  // toys left lying about: blocks to climb, trampolines, capsule machines and the lamp in the square
+  spot('lamp', 40, 92); for (const [id, x, y, v, w] of TOYS) { let ok = null; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [2, 0], [-2, 0], [0, -1], [1, 1], [-1, 1], [3, 0], [-3, 0]]) if ((ok = put(id, x + a, y + b, v, w, 1))) break; if (!ok) missed.push(id + x + ',' + y); else if (id === 'capsule') spot('cap' + x, ok.x >> 4, ok.y >> 4); }
+
   // drop dressing that ended up inside something solid
   const keep = props.filter(p => { if (p.ns || p.fl || p.lm) return true; const x = p.x >> 4, y = (p.y - 2) >> 4; return inb(x, y) && !(so[at(x, y)] && t[at(x, y)] !== T.WATER) && !(t[at(x, y)] === T.RAIL); }); props.length = 0; props.push(...keep); for (let x = 0; x < W; x++) { for (const y of [0]) so[at(x, y)] = 1; } for (let y = 0; y < H; y++) { so[at(0, y)] = 1; so[at(W - 1, y)] = 1; }
   // solid boxes and buckets
-  const BK = 8, bw = Math.ceil(W / BK), bh = Math.ceil(H / BK), bk = Array.from({ length: bw * bh }, () => []), sol = new Map(), addS = (x, y, w, h) => { for (let j = y >> 5; j <= (y + h) >> 5; j++) for (let i = x >> 5; i <= (x + w) >> 5; i++) { const k = j * 4096 + i; let a = sol.get(k); if (!a) sol.set(k, a = []); a.push([x, y, x + w, y + h]); } };
-  props.forEach((p, i) => { p.i = i; const d = PROPS[p.id]; if (!p.ns && !p.lm) { if (d?.s) addS(p.x + d.s[0], p.y + d.s[1], d.s[2], d.s[3]); if (d?.s2) addS(p.x + d.s2[0], p.y + d.s2[1], d.s2[2], d.s2[3]); } if (p.lm === 'gate') { addS(p.x - 60, p.y - 8, 20, 9); addS(p.x + 40, p.y - 8, 20, 9); } const bx = clamp(p.x >> 7, 0, bw - 1), by = clamp(p.y >> 7, 0, bh - 1); bk[by * bw + bx].push(p); });
+  const BK = 8, bw = Math.ceil(W / BK), bh = Math.ceil(H / BK), bk = Array.from({ length: bw * bh }, () => []), sol = new Map(), addS = (x, y, w, h, z = 1e9, kind = '', p = null, only = 0) => { const s = [x, y, x + w, y + h, z, kind, p, only]; for (let j = y >> 5; j <= (y + h) >> 5; j++) for (let i = x >> 5; i <= (x + w) >> 5; i++) { const k = j * 4096 + i; let a = sol.get(k); if (!a) sol.set(k, a = []); a.push(s); } };
+  props.forEach((p, i) => { p.i = i; const d = PROPS[p.id]; if (!p.ns && !p.lm) { const z = TOPS[p.id]; if (d?.s) addS(p.x + d.s[0], p.y + d.s[1], d.s[2], d.s[3], z?.[0], z?.[2] ? 'over' : z?.[1], p); if (d?.s2) addS(p.x + d.s2[0], p.y + d.s2[1], d.s2[2], d.s2[3], z?.[0], 'over', p); if (z?.[2]) addS(p.x + z[2][0], p.y + z[2][1], z[2][2], z[2][3], z[0], z[1], p, 1); } if (p.lm === 'gate') { addS(p.x - 60, p.y - 8, 20, 9); addS(p.x + 40, p.y - 8, 20, 9); } const bx = clamp(p.x >> 7, 0, bw - 1), by = clamp(p.y >> 7, 0, bh - 1); bk[by * bw + bx].push(p); });
   const bb = Array.from({ length: bw * bh }, () => []); for (const b of blds) bb[clamp((b.y - 1) >> 7, 0, bh - 1) * bw + clamp(b.x >> 7, 0, bw - 1)].push(b);
-  const map = { W, H, pw: W * 16, ph: H * 16, t, so, oc, sd, props, blds, doors, spots, seats, bk, bb, bw, bh, sol, addS,
+  const map = { missed, W, H, pw: W * 16, ph: H * 16, t, so, oc, sd, wl, props, blds, doors, spots, seats, bk, bb, bw, bh, sol, addS,
     type: (x, y) => inb(x, y) ? t[at(x, y)] : 0,
-    solidAt(px, py) { const x = px >> 4, y = py >> 4; if (!inb(x, y) || so[at(x, y)]) return true; const a = sol.get((py >> 5) * 4096 + (px >> 5)); if (a) for (const s of a) if (px >= s[0] && px < s[2] && py >= s[1] && py < s[3]) return true; return false; },
+    /** Is something in the way at height z? Water only stops your feet; hop, and it is just a gap. */
+    solidAt(px, py, z = 0) { const x = px >> 4, y = py >> 4; if (!inb(x, y)) return true; const i = at(x, y); if (so[i] && !(z > 0.5 && !wl[i] && (t[i] === T.WATER || t[i] === T.SEA) && x > 1 && y > 1 && x < W - 2 && y < H - 2)) return true; const a = sol.get((py >> 5) * 4096 + (px >> 5)); if (a) for (const s of a) if (!s[7] && z < s[4] - 1 && px >= s[0] && px < s[2] && py >= s[1] && py < s[3]) return true; return false; },
     /** Can a body with half-width w stand here? */
-    clear(px, py, w = 4) { return !this.solidAt(px - w, py) && !this.solidAt(px + w, py) && !this.solidAt(px - w, py - 4) && !this.solidAt(px + w, py - 4) && !this.solidAt(px, py); },
+    clear(px, py, w = 4, z = 0) { return !this.solidAt(px - w, py, z) && !this.solidAt(px + w, py, z) && !this.solidAt(px - w, py - 4, z) && !this.solidAt(px + w, py - 4, z) && !this.solidAt(px, py, z); },
+    /** The highest thing under this point that is not above z. */
+    topAt(px, py, z) { let b = null; for (let j = (py - 4) >> 5; j <= (py + 4) >> 5; j++) for (let i = (px - 4) >> 5; i <= (px + 4) >> 5; i++) { const a = sol.get(j * 4096 + i); if (a) for (const s of a) if (s[4] <= z + 2.5 && s[5] && s[5] !== 'over' && px > s[0] - 3 && px < s[2] + 3 && py > s[1] - 2 && py < s[3] + 3 && (!b || s[4] > b[4])) b = s; } return b; },
+    wetAt(px, py) { const x = px >> 4, y = py >> 4; if (!inb(x, y)) return false; const i = at(x, y); return !!so[i] && !wl[i] && (t[i] === T.WATER || t[i] === T.SEA); },
     near(list, x0, y0, x1, y1, fn) { for (let j = clamp(y0 >> 7, 0, bh - 1); j <= clamp(y1 >> 7, 0, bh - 1); j++) for (let i = clamp(x0 >> 7, 0, bw - 1); i <= clamp(x1 >> 7, 0, bw - 1); i++) for (const p of list[j * bw + i]) fn(p); },
   }; return map;
 }

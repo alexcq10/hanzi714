@@ -1,4 +1,5 @@
 // Every inside. Furniture is placed in tiles: "id/variant@x,y"; "^" hangs a thing on the wall at a pixel instead.
+import { TOPS } from './tops.js';
 import { ITEMS } from '../data/items.js';
 import { PROPS, prop } from '../art/props.js';
 import { roomShell, GOODS } from '../art/inside.js';
@@ -49,8 +50,8 @@ export const ROOMS = D;
 /** A built room, ready to walk around in. home = furniture bought for the flat. */
 export function room(id, S) {
   const d = D[id]; let m = cache.get(id); if (m && !d.flat) return m; const shell = m?.shell || roomShell(d), pw = d.w * 16, ph = d.h * 16, ex = (d.exit ?? d.w >> 1) * 16; m = { id, room: 1, d, shell, pw, ph, ex, props: [], walls: [], seats: [], sol: [] };
-  const add = (id2, x, y, v) => { const D2 = PROPS[id2], q = { id: id2, x: Math.round(x), y: Math.round(y), v: v || 0, i: m.props.length }; m.props.push(q); if (D2.s && !D2.flat) m.sol.push([q.x + D2.s[0], q.y + D2.s[1], q.x + D2.s[0] + D2.s[2], q.y + D2.s[1] + D2.s[3]]); if (D2.s2) m.sol.push([q.x + D2.s2[0], q.y + D2.s2[1], q.x + D2.s2[0] + D2.s2[2], q.y + D2.s2[1] + D2.s2[3]]); if (Array.isArray(D2.sit)) for (const [a, b] of D2.sit) m.seats.push([q.x + a, q.y + b, id2]); return q; };
+  const add = (id2, x, y, v) => { const D2 = PROPS[id2], q = { id: id2, x: Math.round(x), y: Math.round(y), v: v || 0, i: m.props.length }; m.props.push(q); const Z = TOPS[id2]; if (D2.s && !D2.flat) m.sol.push([q.x + D2.s[0], q.y + D2.s[1], q.x + D2.s[0] + D2.s[2], q.y + D2.s[1] + D2.s[3], Z?.[0] ?? 1e9, Z?.[1] || '', q]); if (D2.s2) m.sol.push([q.x + D2.s2[0], q.y + D2.s2[1], q.x + D2.s2[0] + D2.s2[2], q.y + D2.s2[1] + D2.s2[3], Z?.[0] ?? 1e9, 'over', q]); if (Array.isArray(D2.sit)) for (const [a, b] of D2.sit) m.seats.push([q.x + a, q.y + b, id2]); return q; };
   for (const tk of d.l.trim().split(/\s+/)) { const w = tk.includes('^'), [a, b] = tk.split(w ? '^' : '@'), [i2, v] = a.split('/'), [x, y] = b.split(',').map(Number); if (x > 100 && !w) continue; if (w) m.walls.push({ id: i2, v: +v || 0, x, y, wall: 1 }); else add(i2, x * 16, y * 16, +v || 0); }
   if (d.flat && S) for (const k in S.home) if (S.home[k]) { const f = ITEMS[k]; if (f.wall !== undefined) m.walls.push({ id: f.id, v: f.v, x: f.wall, y: 7, wall: 1 }); else { const q = add(f.id, f.at[0] * 16, f.at[1] * 16, f.v); q.own = k; } }
-  m.clear = (x, y, w = 4) => { if (y > ph - 2) return Math.abs(x - ex) < 12 && y < ph + 10; if (x - w < 1 || x + w > pw - 1 || y < 9) return false; for (const s of m.sol) if (x + w > s[0] && x - w < s[2] && y > s[1] && y - 4 < s[3]) return false; return true; }; m.solidAt = (x, y) => !m.clear(x, y, 0); m.type = () => 9; cache.set(id, m); return m;
+  m.clear = (x, y, w = 4, z = 0) => { if (y > ph - 2) return Math.abs(x - ex) < 12 && y < ph + 10; if (x - w < 1 || x + w > pw - 1 || y < 9) return false; for (const s of m.sol) if (z < s[4] - 1 && x + w > s[0] && x - w < s[2] && y > s[1] && y - 4 < s[3]) return false; return true; }; m.solidAt = (x, y, z = 0) => !m.clear(x, y, 0, z); m.topAt = (x, y, z) => { let b = null; for (const s of m.sol) if (s[4] <= z + 2.5 && s[5] && s[5] !== 'over' && x > s[0] - 3 && x < s[2] + 3 && y > s[1] - 2 && y < s[3] + 3 && (!b || s[4] > b[4])) b = s; return b; }; m.wetAt = () => false; m.type = () => 9; cache.set(id, m); return m;
 }

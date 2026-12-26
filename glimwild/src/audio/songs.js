@@ -33,5 +33,5 @@ export const SONGS = {
 };
 /** One-shot phrases. */
 export const JINGLES = {
-  win: { bpm: 150, lead: 'g4.2 c5 e5 g5 e5 g5 c6.8 a5.2 b5 c6 d6 e6.12', bass: 'c3.8 e3.4 g3 f3 g3 c3.12' }, item: { bpm: 150, lead: 'g5.1 a5 b5 d6.2 b5 g6.8', bass: 'g3.4 d3 g3.8' }, token: { bpm: 112, lead: 'a4.2 d5 f#5.4 a5.2 g5 f#5.4 e5 d6.12', bass: 'd3.8 b2 a2.4 d3.12' }, sleep: { bpm: 92, lead: 'c5.4 g4 a4 e4 f4 g4 c5.12', bass: 'c3.8 f3 g2 c3.12' },
+  glint: { bpm: 168, lead: 'c5.1 e5 g5 c6.2 a5.1 c6 e6.3 d6.1 e6.8', bass: 'c3.4 g3 a3 c3.8' }, gift: { bpm: 140, lead: 'g4.1 c5 e5 g5.3 f5.1 g5.2 a5 c6.4 b5.1 c6.1 d6.2 e6.10', bass: 'c3.4 e3 f3.4 g3 a3.4 g3.2 f3.2 c3.10' }, win: { bpm: 150, lead: 'g4.2 c5 e5 g5 e5 g5 c6.8 a5.2 b5 c6 d6 e6.12', bass: 'c3.8 e3.4 g3 f3 g3 c3.12' }, item: { bpm: 150, lead: 'g5.1 a5 b5 d6.2 b5 g6.8', bass: 'g3.4 d3 g3.8' }, token: { bpm: 112, lead: 'a4.2 d5 f#5.4 a5.2 g5 f#5.4 e5 d6.12', bass: 'd3.8 b2 a2.4 d3.12' }, sleep: { bpm: 92, lead: 'c5.4 g4 a4 e4 f4 g4 c5.12', bass: 'c3.8 f3 g2 c3.12' },
 };

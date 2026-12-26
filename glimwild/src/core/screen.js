@@ -25,14 +25,14 @@ void main(){
     float e=m.g; float wv=.10+.085*sin(t*1.5+n(wp/14.)*7.); if(e<wv+.02) c=vec3(.86,.96,1.); else if(e<wv+.12&&B>.0) c=vec3(.55,.83,.96);
     if(e>.28&&e<.34&&n(wp/8.+t*.3)>.52) c=mix(c,vec3(.55,.83,.96),.8);
   }
-  if(cloud>0.){ float s=n((wp+wind*t)/86.)*.65+n((wp+wind*t*1.2)/34.)*.35; c*=1.-cloud*step(.54,s+B*.07); }
-  vec3 L=texture(li,uv).rgb; vec3 lq=floor(L*9.+B*.9+.5)/9.; float lum=max(lq.r,max(lq.g,lq.b));
+  if(cloud>0.){ float s=n((wp+wind*t)/86.)*.65+n((wp+wind*t*1.2)/34.)*.35; c*=1.-cloud*step(.56,s); }
+  vec3 L=texture(li,uv).rgb; vec3 lq=floor(L*10.+B*.35+.5)/10.; float lum=max(lq.r,max(lq.g,lq.b));
   vec3 day=max(amb,min(vec3(1.),amb+lq*1.25)); c=c*day+lq*lq*.16*(1.-min(1.,dot(amb,vec3(.34))*.8));
   if(fog>0.){ float f=n((wp+vec2(t*9.,t*2.))/vec2(70.,26.))*.6+n((wp-vec2(t*6.,0.))/vec2(31.,13.))*.4; float a=smoothstep(.38,.78,f)*fog; a=floor(a*5.+B+.5)/5.*(1.-out_); c=mix(c,fogc*max(day,vec3(.35)),clamp(a,0.,.85)); }
   if(wet>0.) c=mix(c,c*vec3(.74,.84,1.02),wet);
   c=mix(c,vec3(1.),flash);
   if(mono>0.){ float l=dot(c,vec3(.3,.55,.15)); c=mix(c,vec3(l*.72,l*.70,l*.95)+.02,mono); }
-  if(quant>.5) c=pal(c+B*.03*(1.-step(.99,min(amb.r,min(amb.g,amb.b)))*step(cloud+fog+flash,.001)*step(lum,.01)*(1.-step(.01,wet+mono))));
+  if(quant>.5) c=pal(c+B*.012*step(.001,fog+flash+wet+mono+lum));
   if(iris<1.5){ float d=length((px-irisp.xy)); float R=iris*irisp.z; if(d>R) c=vec3(.043,.039,.086); else if(d>R-3.) c=vec3(1.,.89,.5); }
   c=mix(c,fadec,step(.001,fade)*step(B+.5,fade));
   vec4 u=texture(ui,uv); c=c*(1.-u.a)+u.rgb; o=vec4(c,1.);

@@ -13,7 +13,7 @@ const COST = { cab: 1, tower: 1, claw: 2 };
 /** Play again for as long as they like (and can pay). */
 async function rounds(g, id, make, seen) { for (;;) { const a = make(), r = await show(g, a); if (!r) { if (a.t > 20) seen({ score: 0 }); return null; } seen(r); if (!r.again) return r; const c = COST[id] || 0; if (c && g.S.coins < c) { g.toast('Not enough coins', 'gold', 1.6); return r; } if (c) g.story.pay(-c); } }
 export async function play(g, id, a, f = g.field) {
-  const S = g.S, note = k => g.note('fun', k); let r; if (f) f.busy++; try { switch (id) {
+  const S = g.S, note = k => g.note('fun', k); let r; if (f) f.busy++; if (!['tram', 'train', 'nine', 'arrive', 'film'].includes(id)) f?.joy.on('play', 1); try { switch (id) {
     case 'fish': return await g.run(new Fishing(g, a));
     case 'cab': return await rounds(g, id, () => new Cab(g), q => { note('cab'); if (q.score > 420) { if (S.flags.old) g.story.token('arcade'); } });
     case 'tower': return await rounds(g, id, () => new Tower(g), () => note('tower'));
