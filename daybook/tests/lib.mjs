@@ -34,9 +34,9 @@ export async function run({ name, fn, o }, chatty) {
   const p = await cx.newPage(); p.setDefaultTimeout(process.env.CI ? 20000 : 8000);
   if (process.env.CI) { const w = p.waitForTimeout.bind(p); p.waitForTimeout = ms => w(ms * 3); } // shared machines are slower
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()); }); p.on('pageerror', e => errs.push(e.stack.slice(0, 400)));
-  const t = async (n, f) => { try { const r = await f(); if (r === false) throw new Error('nothing changed'); ok++; if (chatty && typeof r === 'string') out.push(`    ${n}: ${r.replace(/\n/g, ' ')}`); } catch (e) { bad++; out.push(`  FAIL ${n}: ${String(e.message).slice(0, 400)}`); } };
+  const t = async (n, f) => { try { const r = await f(); if (r === false) throw new Error('nothing changed'); ok++; if (chatty && typeof r === 'string') out.push(`    ${n}: ${r.replace(/\n/g, ' ')}`); } catch (e) { bad++; out.push(`  FAIL ${n}: ${String(e.message).slice(0, 400)}`); if (process.env.SHOTS) await p.screenshot({ path: join(process.env.SHOTS, `${name}-${bad}.png`) }).catch(() => {}); } };
   // Tries again for a few seconds, so a slow machine is not mistaken for a broken page.
-  const soon = async f => { for (let k = 0; ; k++) try { const r = await f(); if (r === false) throw new Error('nothing changed'); return r; } catch (e) { if (k > 24) throw e; await p.waitForTimeout(200); } };
+  const soon = async f => { const t0 = Date.now(); for (let k = 0; ; k++) try { const r = await f(); if (r === false) throw new Error('nothing changed'); return r; } catch (e) { if (k > 12 || Date.now() - t0 > 12000) throw e; await p.waitForTimeout(200); } };
   const go = async h => { await p.goto(base + '#' + h); await p.waitForSelector('#app > *'); await p.waitForTimeout(350); };
   const eq = (a, c) => { if (a !== c) throw new Error(`got ${JSON.stringify(a)}, want ${JSON.stringify(c)}`); }, has = (a, c) => { if (!String(a).includes(c)) throw new Error(`${JSON.stringify(a)} lacks ${JSON.stringify(c)}`); };
   const set = (sel, v) => p.$eval(sel, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, String(v));

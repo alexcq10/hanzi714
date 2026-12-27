@@ -28,4 +28,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - run: npm install --silent --no-audit --no-fund --prefix /tmp/pw playwright@1.63.0
-      - run: node daybook/tests/run.mjs
+      - run: mkdir -p /tmp/shots && SHOTS=/tmp/shots node daybook/tests/run.mjs
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with: { name: screenshots-of-failures, path: /tmp/shots, retention-days: 7 }

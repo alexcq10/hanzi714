@@ -9,8 +9,8 @@ suite('markets', async ({ p, t, go, soon, eq, has, set, txt }) => {
   await t('star in table', async () => { const s = p.locator('td .star').first(), a = await s.getAttribute('aria-pressed'); await s.click(); if (a === await s.getAttribute('aria-pressed') || p.url().includes('asset')) return false; });
   await t('row opens', async () => { await p.locator('tbody tr').nth(2).click(); await p.waitForTimeout(200); has(p.url(), 'asset'); await p.goBack(); await p.waitForTimeout(300); eq(await p.locator('table.grid').count(), 1); });
   await t('risk view', async () => {
-    await p.click('.seg button:has-text("Risk")'); await p.waitForSelector('.riskbox canvas'); const b = await p.locator('.riskbox canvas').boundingBox();
-    const hit = await soon(async () => { for (let y = .1; y < .9; y += .06) for (let x = .1; x < .95; x += .04) { await p.mouse.move(b.x + b.width * x, b.y + b.height * y); if (await p.locator('#tip').evaluate(e => !e.hidden && e.textContent.length > 3)) return await txt('#tip'); } return false; });
+    await p.click('.seg button:has-text("Risk")'); 
+    const hit = await soon(async () => { const b = await p.locator('.riskbox canvas').boundingBox(); for (let y = .1; y < .9; y += .06) for (let x = .1; x < .95; x += .04) { await p.mouse.move(b.x + b.width * x, b.y + b.height * y); if (await p.locator('#tip').evaluate(e => !e.hidden && e.textContent.length > 3)) return await txt('#tip'); } return false; });
     await p.mouse.down(); await p.mouse.up(); await soon(() => has(p.url(), 'asset')); return hit.replace(/\n/g, ' | ');
   });
   await t('risk for rates explains', async () => { await go('markets'); await p.click('.chips [data-v=rate]'); has(await txt('.empty'), 'Yields'); });
