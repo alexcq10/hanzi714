@@ -1,0 +1,40 @@
+{
+  "zillow": {
+    "period": "November 2026",
+    "source": "Zillow November 2026 market report",
+    "url": "https://www.zillow.com/research/november-2026-market-report/",
+    "note": "Typical home value (ZHVI) and typical rent (ZORI), by metro area",
+    "us": { "value": 361117, "rent": 1893, "yoy": 0.3 },
+    "metros": [
+      { "name": "New York", "value": 726397, "yoy": 3.5, "rent": 3350, "rentYoy": 4.4 },
+      { "name": "Los Angeles", "value": 946080, "yoy": 0.7, "rent": 2902, "rentYoy": 2.4 },
+      { "name": "Chicago", "value": 354355, "yoy": 4.4, "rent": 2097, "rentYoy": 4.9 },
+      { "name": "Dallas", "value": 352352, "yoy": -2.1, "rent": 1628, "rentYoy": 1.3 },
+      { "name": "Houston", "value": 297842, "yoy": -2.3, "rent": 1601, "rentYoy": 0.5 },
+      { "name": "Washington", "value": 561039, "yoy": -1.1, "rent": 2361, "rentYoy": 2.4 },
+      { "name": "Philadelphia", "value": 381125, "yoy": 1.6, "rent": 1864, "rentYoy": 3.3 },
+      { "name": "Miami", "value": 475765, "yoy": 1.3, "rent": 2632, "rentYoy": 2.2 },
+      { "name": "Atlanta", "value": 368879, "yoy": -1.9, "rent": 1816, "rentYoy": 2.9 }
+    ]
+  },
+  "caseShiller": {
+    "period": "September 2026",
+    "source": "S&P Cotality Case-Shiller, released 24 November 2026",
+    "url": "https://press.spglobal.com/2026-11-24-S-P-Cotality-Case-Shiller-Index-Reports-Annual-Gain-in-September-2026",
+    "national": 2.1, "twenty": 2.6,
+    "metros": [["Chicago", 6.87], ["New York", 5.76], ["Miami", 4.57], ["Portland", 0.61], ["Tampa", -0.16], ["Las Vegas", -0.78], ["Dallas", -0.9], ["Denver", -0.99], ["Seattle", -1.88]]
+  },
+  "prime": {
+    "period": "Year to Q3 2026",
+    "source": "Knight Frank Prime Global Cities Index",
+    "url": "https://www.business-standard.com/industry/news/delhi-4th-globally-in-prime-home-price-growth-mumbai-5th-knight-frank-126122500175_1.html",
+    "average": 1.7, "count": 47, "rising": 33,
+    "cities": [["Manila", 16.4], ["Nairobi", 10.1], ["Singapore", 9.1], ["New Delhi", 8.2], ["Mumbai", 7.7], ["Bengaluru", 3.5], ["Tokyo", -4.6]]
+  },
+  "mortgage": {
+    "date": "24 December 2026",
+    "source": "Freddie Mac Primary Mortgage Market Survey",
+    "url": "https://www.freddiemac.com/pmms",
+    "y30": 7.21, "y30prev": 7.15, "y30year": 6.18, "y15": 6.59, "y15prev": 6.55, "y15year": 5.5
+  }
+}

@@ -1,0 +1,1 @@
+{ "name": "Daybook world markets", "short_name": "Daybook", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#1a0f1f", "theme_color": "#1a0f1f", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
