@@ -34,7 +34,8 @@ One game hour is 42 seconds. Shops keep hours, people keep routines, and some th
 
 ## How it fits together
 
-- `src/core` loop, input, saves, bitmap font, and the screen: a small canvas goes through one WebGL2 pass for light, water, clouds, weather and a palette-locked dither.
+- `src/core` loop, input, saves, bitmap font, and the screen: a stack of small canvases goes through WebGL2 passes for light, water, clouds, weather and dither, then glow, sunbeams and colour grading.
+- `src/core/lux.js` light and shade. It works out which way every pixel of a sprite faces and how high it stands, so the sun and the lamps can shade it, and lays its outline along the ground as a shadow. The sun moves with the clock.
 - `src/art` the palette and every sprite, drawn from shapes in code. There are no image files apart from the app icon.
 - `src/world` the map (240 x 190 tiles, always the same place), rooms, the player, the Glints, and everyone and everything that moves, wobbles or rings when you touch it.
 - `src/play` things to do: arcade cabinets, fishing, rowing, darts, hoops, busking, the piano, a noodle bar shift, the telescope, films, the capsule machines, the big wheel, tram and train rides, and the camera.

@@ -53,7 +53,7 @@ export function paint(w, cx, cy) {
     if (wet(k)) {
       let d = 1; if (hasW[ti]) { for (const [r, v] of [[3, 0.1], [6, 0.2], [10, 0.34], [16, 0.55], [24, 0.8]]) { let hit = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) if (!wet(typeAt(w, x + (a * r) | 0, y + (b * r) | 0))) { hit = 1; break; } if (hit) { d = v; break; } } }
       // a wall or a bank above the water line
-      const up = w.type(tx, ty - 1), urb = URBAN.has(up); if (urb && !wet(up) && (y & 15) < 10) { const q = y & 15; c = up === T.DECK ? ((x % 22) < 4 ? lv('umber', q < 2 ? 3 : 2) : lv('ink', 1)) : up === T.CLIFF ? lv('pav', 1) : q === 0 ? lv('stone', 5) : q === 9 ? lv('moss', 1) : (q % 5 === 0 || (x + ((q / 5) | 0) * 7) % 14 === 0) ? lv('pav', 0) : lv('pav', q > 5 ? 1 : 2); out[j * CS + i] = c; continue; }
+      const up = w.type(tx, ty - 1), urb = URBAN.has(up); if (urb && !wet(up) && (y & 15) < 10) { const q = y & 15; c = up === T.DECK ? ((x % 12) < 3 ? lv('umber', q < 2 ? 3 : 2) : lv('tide', q < 7 ? 0 : 1)) : up === T.CLIFF ? lv('pav', 1) : q === 0 ? lv('stone', 5) : q === 9 ? lv('moss', 1) : (q % 5 === 0 || (x + ((q / 5) | 0) * 7) % 14 === 0) ? lv('pav', 0) : lv('pav', q > 5 ? 1 : 2); out[j * CS + i] = c; continue; }
       c = F[k](x, y, d); any = true; mk[j * CS + i] = (255 << 24 | Math.round(clamp(d) * 255) << 8 | 255) >>> 0;
     } else {
       c = F[k](x, y, 1, tx, ty, w); const q = y & 15, p = x & 15;

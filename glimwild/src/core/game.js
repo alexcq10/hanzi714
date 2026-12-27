@@ -24,7 +24,12 @@ export class Game {
     addEventListener('resize', () => this.resize()); addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250)); document.addEventListener('visibilitychange', () => { this.audio.pause(document.hidden); if (document.hidden) this.autosave(1); }); addEventListener('pagehide', () => this.autosave(1));
   }
   resize() { this.scr.resize(); this.onLayout?.(); }
-  applyOpts() { const o = this.S.opts; this.audio.setVol({ music: o.music, sfx: o.sfx }); this.scr.filter = o.filter; writeOpts(o); }
+  applyOpts() { const o = this.S.opts; this.audio.setVol({ music: o.music, sfx: o.sfx }); this.scr.filter = o.filter; if (this.li !== o.light) { this.li = o.light; this.scr.rich = [2, 2, 1, 0][o.light || 0]; this.pace = { n: 0, t: 0, was: 0, done: 0 }; } writeOpts(o); }
+  /** On Auto, ease the lighting off if the picture is struggling, but only if that turns out to help. */
+  steady(ms) {
+    const p = this.pace, s = this.scr; if (this.S.opts.light || p.done || this.top !== this.field || this.tr || ms > 200) return; if (p.wait > 0) { p.wait--; return; } p.t += ms; if (++p.n < 150) return; const a = p.t / p.n; p.n = p.t = 0;
+    if (p.was) { if (a > p.was * 0.88) { s.rich++; p.done = 1; } p.was = 0; return; } if (a < 23) return; if (!s.rich) { p.done = 1; return; } p.was = a; p.wait = 30; s.rich--;
+  }
   get top() { return this.scenes[this.scenes.length - 1]; }
   push(s) { this.scenes.push(s); this.audio.muffle(!!s.hush); this.focus.id = null; this.focus.items = []; this.input.end(); this.onScene?.(); return s; }
   pop(s) { const i = s ? this.scenes.indexOf(s) : this.scenes.length - 1; if (i >= 0) this.scenes.splice(i, 1); this.audio.muffle(!!this.top?.hush); this.focus.id = null; this.focus.items = []; this.input.end(); this.onScene?.(); }

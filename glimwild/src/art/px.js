@@ -6,6 +6,9 @@ import { hash, bayer } from '../core/util.js';
 export const U = U32;
 /** Pick a ramp level from a fractional value with an ordered dither. */
 export const dz = (ramp, v, x, y) => { const r = U32[ramp], i = Math.floor(v + bayer(x, y)); return r[i < 0 ? 0 : i >= r.length ? r.length - 1 : i]; };
+const DN = [[0, 1], [0, 2], [-1, 1], [1, 1], [-1, 0], [1, 0]], RT = [[1, 0], [2, 0], [1, 1], [1, -1], [0, 1], [0, -1]], LF = [[-1, 0], [-2, 0], [-1, -1], [-1, 1], [0, -1], [0, 1]], UPS = [[0, -1], [0, -2], [1, -1], [-1, -1], [1, 0], [-1, 0]];
+/** For each colour, its ramp's outline shade and the one above. */
+const TINT = new Map(); for (const k in U32) if (k !== 'ink' && k !== 'asph') U32[k].forEach(v => { if (!TINT.has(v)) TINT.set(v, [U32[k][0], k === 'cream' || k === 'sand' || k === 'way' || k === 'pav' || k === 'ter' || k === 'turf' || k === 'tar' || k === 'frost' ? U32.umber[1] : U32[k][1]]); });
 export class Px {
   constructor(w, h) { this.w = w | 0; this.h = h | 0; this.d = new Uint32Array(this.w * this.h); }
   set(x, y, v) { if (v && x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = v; return this; }
@@ -28,7 +31,12 @@ export class Px {
   edge(v = U32.ink[0]) { const d = this.d.slice(), w = this.w, h = this.h; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (d[i]) continue; if (x && d[i - 1] || x < w - 1 && d[i + 1] || y && d[i - w] || y < h - 1 && d[i + w]) this.d[i] = v; } return this; }
   /** Scatter flecks of a colour over what is already painted. */
   fleck(x, y, w, h, n, v, seed = 1) { for (let k = 0; k < n; k++) { const X = x + Math.floor(hash(k, seed, 1) * w), Y = y + Math.floor(hash(k, seed, 2) * h); if (this.get(X, Y)) this.set(X, Y, v); } return this; }
-  canvas() { const cv = canvas(this.w, this.h), g = cv.getContext('2d'), im = g.createImageData(this.w, this.h); new Uint32Array(im.data.buffer).set(this.d); g.putImageData(im, 0, 0); return cv; }
+  canvas(hard) { if (!hard) this.soften(); const cv = canvas(this.w, this.h), g = cv.getContext('2d'), im = g.createImageData(this.w, this.h); new Uint32Array(im.data.buffer).set(this.d); g.putImageData(im, 0, 0); if (!hard) cv.px = this.d; return cv; }
+  /** Outlines take a dark tint of whatever they go round, lighter where the light falls. */
+  soften() {
+    const d = this.d, w = this.w, h = this.h, K = U32.ink[0], out = []; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { if (d[i] !== K) continue; const l = x ? d[i - 1] : 0, r = x < w - 1 ? d[i + 1] : 0, u = y ? d[i - w] : 0, b = y < h - 1 ? d[i + w] : K; if (l && r && u && b) continue; let c = 0; for (const [X, Y] of !u ? DN : !l ? RT : !r ? LF : UPS) { const a = x + X, e = y + Y; if (a < 0 || e < 0 || a >= w || e >= h) continue; const v = d[e * w + a]; if (v && v !== K) { c = v; break; } } const t = c && TINT.get(c); if (t) out.push(i, !u || !l && b ? t[1] : t[0]); }
+    for (let k = 0; k < out.length; k += 2) d[out[k]] = out[k + 1]; return this;
+  }
   /** Sprite with its foot at (ox, oy). */
   sprite(ox = this.w >> 1, oy = this.h - 1, more) { return { c: this.canvas(), ox, oy, w: this.w, h: this.h, ...more }; }
 }

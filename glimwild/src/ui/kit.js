@@ -9,9 +9,9 @@ export function round(g, c, x, y, w, h, r = 3) { r = Math.min(r, h >> 1, 5); con
 /** A framed panel. dark = night-blue sign | paper = a page of the Guide | plain = small dark bubble | candy = a bright prize card | ticket = punched card */
 export function panel(g, x, y, w, h, style = 'dark') {
   x |= 0; y |= 0; w |= 0; h |= 0; const b = (c, i, r) => round(g, c, x + i, y + i, w - i * 2, h - i * 2, r), R = (c, a, d, u, v) => { g.fillStyle = c; g.fillRect(x + a, y + d, u, v); };
-  if (style === 'plain') { b(P.ink[0], 0, 4); round(g, P.teal[0], x + 1, y + 1, w - 2, h - 2, 4); R(P.teal[1], 5, 1, w - 10, 1); return; }
+  if (style === 'plain') { round(g, 'rgba(11,10,34,.32)', x + 1, y + 2, w, h, 4); b(P.ink[0], 0, 4); round(g, P.teal[0], x + 1, y + 1, w - 2, h - 2, 4); R(P.teal[1], 5, 1, w - 10, 1); return; }
   if (style === 'ticket') { b(P.umber[1], 0, 2); b(P.cream[4], 1, 2); R(P.cream[5], 3, 1, w - 6, 1); R(P.cream[2], 3, h - 2, w - 6, 1); for (let j = 5; j < h - 6; j += 5) { R(P.umber[1], 0, j, 1, 3); R(P.umber[1], w - 1, j, 1, 3); g.clearRect(x, y + j, 1, 2); g.clearRect(x + w - 1, y + j, 1, 2); } return; }
-  g.fillStyle = 'rgba(11,10,34,.35)'; g.fillRect(x + 4, y + h, w - 8, 2);
+  round(g, 'rgba(11,10,34,.16)', x + 3, y + 5, w, h, 5); round(g, 'rgba(11,10,34,.30)', x + 1, y + 3, w, h, 5);
   if (style === 'paper' || style === 'candy') { const c = style === 'candy'; b(P.umber[0], 0, 5); round(g, c ? P.gold[4] : P.tan[4], x + 1, y + 1, w - 2, h - 2, 5); if (c) { R(P.gold[5], 5, 1, w - 10, 1); R(P.gold[2], 5, h - 2, w - 10, 1); } round(g, c ? P.gold[2] : P.tan[3], x + 3, y + 3, w - 6, h - 6, 4); round(g, P.cream[5], x + 3, y + 4, w - 6, h - 7, 4); round(g, P.cream[4], x + 4, y + 4, w - 8, h - 8, 4); R(P.cream[5], 8, 4, w - 16, 1); return; }
   b(P.ink[0], 0, 5); round(g, P.cream[5], x + 1, y + 1, w - 2, h - 2, 5); R(P.tan[4], 5, h - 2, w - 10, 1); round(g, P.teal[1], x + 3, y + 3, w - 6, h - 6, 4); round(g, P.teal[0], x + 4, y + 4, w - 8, h - 8, 4); R(P.teal[1], 8, 4, w - 16, 1);
 }
