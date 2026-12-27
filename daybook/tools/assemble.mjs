@@ -30,10 +30,12 @@ export function assemble(raw, universe, out, meta) {
     const { y, sh, ...pub } = a;
     const cap = r.cap ?? (sh ? sh * 1e9 * (r.split || 1) * price : undefined);
     const yr = r.d.t.map((t, q) => q).filter(q => r.d.t[q] > r.d.t.at(-1) - 366);
+    // Coins trade at weekends, so their week, month and year are counted in calendar days rather than trading days.
+    const T = r.d.t.at(-1), on = t => sig(at.get(t) ?? null), ref = a.cls === 'crypto' ? { '1w': on(T - 7), '1m': on(T - 30), '1y': on(T - 365) } : undefined;
     shards[i % SHARDS][a.id] = Object.fromEntries(['d', 'w', 'i'].filter(x => r[x]?.t?.length).map(x =>
       [x, Object.fromEntries(Object.entries(r[x]).map(([f, v]) => [f, f === 't' ? v : v.map(n => f === 'v' ? sig((n || 0) / 1000, 3) : sig(n, Math.abs(n) >= 1e4 ? 7 : 5))]))]));
     return {
-      ...pub, shard: i % SHARDS, price: sig(price, 7), prev: sig(prev, 7), at: r.at ?? null,
+      ...pub, shard: i % SHARDS, price: sig(price, 7), prev: sig(prev, 7), at: r.at ?? null, ref,
       ...(cap ? { cap: sig(cap, 4), ...(r.cap ? {} : { capEst: 1 }) } : {}),
       hi: sig(Math.max(...yr.map(q => r.d.h?.[q] ?? c[q]))), lo: sig(Math.min(...yr.map(q => r.d.l?.[q] ?? c[q]))),
       d, w: wk,

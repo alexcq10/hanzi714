@@ -11,14 +11,17 @@ async function crypto() {
   const changed = new Set(), take = (a, p, prev, src) => { if (a && setPrice(a.id, +p, prev && +prev, src)) changed.add(a.id); };
   if (binance) {
     try {
-      const l = await j('https://api.binance.com/api/v3/ticker/price?symbols=' + encodeURIComponent(JSON.stringify(coins().filter(a => a.bn && !D.noBn?.has(a.bn)).map(a => a.bn))));
-      const by = new Map(l.map(q => [q.symbol, q.price])); for (const a of coins()) if (by.has(a.bn)) take(a, by.get(a.bn), null, 'Binance'); live.src = 'Binance'; return changed;
+      const l = await j('https://api.binance.com/api/v3/ticker/24hr?type=MINI&symbols=' + encodeURIComponent(JSON.stringify(coins().filter(a => a.bn && !D.noBn?.has(a.bn)).map(a => a.bn))));
+      const by = new Map(l.map(q => [q.symbol, q])); for (const a of coins()) { const q = by.get(a.bn); if (q) take(a, q.lastPrice, q.openPrice, 'Binance'); } live.src = 'Binance'; return changed;
     } catch { binance = false; } // blocked in some countries; CoinGecko covers those
   }
-  const l = await j('https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&ids=' + coins().map(a => a.cg).join(',')); for (const a of coins()) if (l[a.cg]?.usd) take(a, l[a.cg].usd, null, 'CoinGecko'); live.src = 'CoinGecko'; return changed;
+  const l = await j('https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&ids=' + coins().map(a => a.cg).join(',')); for (const a of coins()) { const q = l[a.cg]; if (q?.usd) take(a, q.usd, q.usd_24h_change != null ? q.usd / (1 + q.usd_24h_change / 100) : null, 'CoinGecko'); } live.src = 'CoinGecko'; return changed;
 }
 async function euro() { // European Central Bank reference rates, once a working day
-  const l = await j('https://api.frankfurter.app/latest?base=USD'), ch = new Set(); for (const a of D.list) if (a.cur && l.rates[a.cur]) { const v = a.inv ? l.rates[a.cur] : 1 / l.rates[a.cur]; if (setPrice(a.id, v, null, 'European Central Bank')) ch.add(a.id); } return ch;
+  const l = await j('https://api.frankfurter.dev/v1/' + new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10) + '..?base=USD'), [now, was] = Object.keys(l.rates).sort().reverse(), ch = new Set();
+  if (!was || Date.parse(now) / 1000 + 86400 < D.meta.made) return ch; // the snapshot is newer
+  for (const a of D.list) { const v = d => a.inv ? l.rates[d][a.cur] : 1 / l.rates[d][a.cur]; if (a.cur && l.rates[now][a.cur] && setPrice(a.id, v(now), v(was) || null, 'European Central Bank')) ch.add(a.id); }
+  return ch;
 }
 // With a free Finnhub key, US-listed names refresh one at a time to stay inside its limit.
 let turn = 0;

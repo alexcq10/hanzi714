@@ -12,7 +12,7 @@ export function asset(root, id) {
   if (!a) { root.append(h('section.band.first', h('h1', 'That market is not tracked here'), h('p.lede2', h('a', { href: '#markets' }, 'See everything that is')))); return () => {}; }
   const offs = []; let chart, others = [], dead = false;
   const now = h('div.quote'), read = h('div.readout'), box = h('div.chartbox', h('p.muted.load', 'Loading price history…')), cmp = h('div.legend'), stats = h('div.facts'), side = h('div.asides');
-  const quote = () => fill(now, h('strong', price(a)), delta(a, move(a, '1d')), h('span.muted', D.live.has(a.id) ? 'Live, ' + D.live.get(a.id).src : 'on the day'));
+  const quote = () => fill(now, h('strong', price(a)), delta(a, move(a, '1d')), h('span.muted', D.live.has(a.id) ? (a.cls === 'crypto' ? 'over 24 hours, live from ' : 'latest from ') + D.live.get(a.id).src : 'on the day'));
   const upd = o => { Object.assign(prefs, o); chart?.set(o); };
 
   const alertIn = h('input', { type: 'number', id: 'a-alert', step: 'any', min: 0, placeholder: price(a).replace(/[^0-9.]/g, ''), 'aria-label': 'Alert price' });
@@ -28,7 +28,7 @@ export function asset(root, id) {
   root.append(h('section.band.first.asset',
     h('div.asset-h', h('button.icon', { type: 'button', 'aria-label': 'Back', onclick: () => history.length > 1 ? history.back() : go('markets') }, icon('back')), h('div', h('h1', a.name), h('p.muted', [a.sym, CLASSES[a.cls], a.sec !== CLASSES[a.cls] && a.sec, a.unit && 'per ' + a.unit, a.cls === 'index' && a.ccy].filter(Boolean).join(' · '))), now, starBtn(a, true)),
     h('div.tools', range, seg('Chart type', [['area', 'Line'], ['candles', 'Candles']], prefs.type, v => upd({ type: v })), h('button.btn.ghost', { type: 'button', onclick: () => pickAsset('Compare with…', addCompare) }, icon('plus'), 'Compare')),
-    cmp, read, box, studyBtns,
+    cmp, read, box, studyBtns, a.cls === 'commodity' && h('p.fine', 'Nearest futures contract. The history joins one contract to the next, so it can jump when the month changes.'),
     h('details.tbl', { ontoggle(e) { if (e.target.open) table(); } }, h('summary', 'Show the numbers'), h('div.scroll')),
     stats, side));
 

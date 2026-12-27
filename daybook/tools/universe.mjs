@@ -1,5 +1,6 @@
 // Everything Daybook tracks. `y` is the Yahoo Finance symbol, `cg` the CoinGecko id, `bn` the Binance pair.
 // `sh` is shares outstanding in billions, approximate, as at 1 January 2026; later splits are applied by refresh.mjs.
+// Riyadh, Bangkok and the US 2-year yield are left out: the feed has their latest value but no history.
 
 const idx = (id, y, name, city, lat, lon, tz, hours, ccy, extra = {}) =>
   ({ id, y, sym: extra.sym || y.replace('^', ''), name, cls: 'index', ccy, mkt: { city, lat, lon, tz, hours, days: extra.days || [1, 2, 3, 4, 5] } });
@@ -21,12 +22,12 @@ export const indices = [
   idx('ibex', '^IBEX', 'IBEX 35', 'Madrid', 40.42, -3.7, 'Europe/Madrid', [[9, 17.5]], 'EUR', { sym: 'IBEX' }),
   idx('aex', '^AEX', 'AEX', 'Amsterdam', 52.37, 4.9, 'Europe/Amsterdam', [[9, 17.5]], 'EUR', { sym: 'AEX' }),
   idx('omx', '^OMX', 'OMX Stockholm 30', 'Stockholm', 59.33, 18.07, 'Europe/Stockholm', [[9, 17.5]], 'SEK', { sym: 'OMX' }),
+  idx('omxc', '^OMXC25', 'OMX Copenhagen 25', 'Copenhagen', 55.68, 12.57, 'Europe/Copenhagen', [[9, 17]], 'DKK', { sym: 'OMXC25' }),
+  idx('athex', 'GD.AT', 'Athens Composite', 'Athens', 37.98, 23.73, 'Europe/Athens', [[10.25, 17.2]], 'EUR', { sym: 'ATHEX' }),
   idx('bist', 'XU100.IS', 'BIST 100', 'Istanbul', 41.01, 28.98, 'Europe/Istanbul', [[10, 18]], 'TRY', { sym: 'XU100' }),
   idx('ta125', '^TA125.TA', 'TA-125', 'Tel Aviv', 32.09, 34.78, 'Asia/Jerusalem', [[10, 17.25]], 'ILS', { sym: 'TA125' }),
-  idx('tasi', '^TASI.SR', 'Tadawul All Share', 'Riyadh', 24.71, 46.68, 'Asia/Riyadh', [[10, 15]], 'SAR', { sym: 'TASI', days: [0, 1, 2, 3, 4] }),
   idx('top40', '^J200.JO', 'FTSE/JSE Top 40', 'Johannesburg', -26.2, 28.05, 'Africa/Johannesburg', [[9, 17]], 'ZAR', { sym: 'J200' }),
   idx('nifty', '^NSEI', 'Nifty 50', 'Mumbai', 19.08, 72.88, 'Asia/Kolkata', [[9.25, 15.5]], 'INR', { sym: 'NIFTY' }),
-  idx('set', '^SET.BK', 'SET Index', 'Bangkok', 13.76, 100.5, 'Asia/Bangkok', [[10, 12.5], [14, 16.5]], 'THB', { sym: 'SET' }),
   idx('klci', '^KLSE', 'FTSE Bursa KLCI', 'Kuala Lumpur', 3.14, 101.69, 'Asia/Kuala_Lumpur', [[9, 12.5], [14.5, 17]], 'MYR', { sym: 'KLCI' }),
   idx('sti', '^STI', 'Straits Times Index', 'Singapore', 1.35, 103.82, 'Asia/Singapore', [[9, 12], [13, 17]], 'SGD', { sym: 'STI' }),
   idx('jci', '^JKSE', 'Jakarta Composite', 'Jakarta', -6.21, 106.85, 'Asia/Jakarta', [[9, 12], [13.5, 16]], 'IDR', { sym: 'JCI' }),
@@ -119,8 +120,7 @@ SPG 0.326 Simon Property
 DLR 0.343 Digital Realty
 O 0.914 Realty Income
 PSA 0.1755 Public Storage
-AVB 0.142 AvalonBay
-EQR 0.38 Equity Residential
+VMRK 0.777 Vivmark Residential
 DHI 0.295 D.R. Horton
 LEN 0.256 Lennar`, 'Listed property', 'property'),
   ...stk(`VNQ 0 Vanguard US Real Estate ETF
@@ -162,7 +162,7 @@ natgas NG=F Natural gas MMBtu
 wheat ZW=F Wheat bu
 corn ZC=F Corn bu
 coffee KC=F Coffee lb
-cocoa CC=F Cocoa t`.split('\n').map(r => {
+sugar SB=F Sugar lb`.split('\n').map(r => {
   const p = r.split(' ');
   return { id: p[0], y: p[1], sym: p[1].replace('=F', ''), name: p.slice(2, -1).join(' '), cls: 'commodity', sec: 'Commodities', ccy: 'USD', unit: p.at(-1) };
 });
@@ -170,7 +170,6 @@ cocoa CC=F Cocoa t`.split('\n').map(r => {
 // Treasury yields; Yahoo quotes them in percent. `yr` is the maturity on the curve.
 export const rates = [
   { id: 'us3m', y: '^IRX', sym: 'US3M', name: 'US 3-month bill yield', yr: 0.25 },
-  { id: 'us2y', y: '2YY=F', sym: 'US2Y', name: 'US 2-year yield', yr: 2 },
   { id: 'us5y', y: '^FVX', sym: 'US5Y', name: 'US 5-year yield', yr: 5 },
   { id: 'us10y', y: '^TNX', sym: 'US10Y', name: 'US 10-year yield', yr: 10 },
   { id: 'us30y', y: '^TYX', sym: 'US30Y', name: 'US 30-year yield', yr: 30 },

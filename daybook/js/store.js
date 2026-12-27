@@ -30,16 +30,16 @@ function local(write) {
   } catch { /* storage can be blocked; the page still works for this visit */ }
 }
 // One write at a time; a burst of edits becomes one save.
-let timer, dirty = new Set();
+let timer, writing = 0, dirty = new Set();
 function save(part) {
   local(true);
   if (!col) return;
   dirty.add(part); clearTimeout(timer);
   timer = setTimeout(() => {
-    const parts = [...dirty]; dirty.clear(); const d = pack();
+    const parts = [...dirty]; dirty.clear(); writing++; const d = pack();
     queue = queue.then(async () => {
       for (const p of parts) await col.doc(p).set({ v: p === 'holdings' ? d.holdings ?? [] : d[p], example: p === 'holdings' ? S.example : false });
-    }).catch(() => { S.where = 'this browser (saving to your account failed)'; emit('store', 'where'); });
+    }).catch(() => { S.where = 'this browser (saving to your account failed)'; emit('store', 'where'); }).finally(() => { writing--; });
   }, 500);
 }
 let undo = [];
@@ -70,7 +70,9 @@ export async function open() {
     const id = await user?.id(); if (!db || !id) return done();
     const mine = db.collection('data/users/' + id), snap = await mine.get();
     if (!S.loading || (snap.metadata?.fromCache && snap.empty)) return done();
-    const d = {}; for (const x of snap.docs) { const b = x.data(); if (!(x.id === 'holdings' && b.example)) d[x.id] = b.v; }
-    apply(structuredClone(d)); col = mine; S.where = 'your private space on this page'; done();
+    const read = s => { const d = {}; for (const x of s.docs) { const b = x.data(); if (!(x.id === 'holdings' && b.example)) d[x.id] = b.v; } return structuredClone(d); };
+    apply(read(snap)); col = mine; S.where = 'your private space on this page'; done();
+    // Another tab or device may save too: take its version, unless an edit here is still on its way out.
+    mine.onSnapshot?.(s => { if (s.metadata?.fromCache || dirty.size || writing) return; const was = JSON.stringify(pack()); apply(read(s)); if (JSON.stringify(pack()) !== was) { undo = []; emit('store', 'all'); } });
   } catch { done(); /* stays with this browser */ }
 }

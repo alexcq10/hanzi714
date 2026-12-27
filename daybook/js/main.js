@@ -25,7 +25,7 @@ function tone() { document.documentElement.dataset.tone = S.prefs.tone; }
 function status() {
   const el = $('#fresh'), last = D.days.at(-1);
   if (D.meta.simulated) { fill(el, h('i.warn'), 'Random test data'); return; }
-  const n = D.live.size; fill(el, h('i' + (live.on ? '.on' : '')), live.on && n ? h('span', 'Crypto live', h('small', ' · others at ' + date(last))) : h('span', 'Prices at ' + date(last, 'y')));
+  const n = D.live.size; fill(el, h('i' + (live.on ? '.on' : '')), live.on && n ? h('span', 'Crypto live', h('small', ' · closes to ' + date(last))) : h('span', 'Closes to ' + date(last, 'y')));
 }
 let dlg;
 function settings() {
@@ -53,9 +53,10 @@ on('busy', () => toast('Still loading what you saved. Try again in a moment.'));
 on('live', status); on('store', p => { if (p === 'all') tone(); });
 on('alert', ({ q, a }) => { edit('alerts', w => { const z = w.find(x => x.id === q.id); if (z) z.hit = true; }); toast(`${a.name} ${q.dir === 'up' ? 'rose to' : 'fell to'} ${price(a, q.at)}.`, { label: 'Open', run: () => openAsset(a) }, true); });
 
-const bar = $('#bar');
-load(p => { bar.style.setProperty('--p', p); }).then(() => {
-  open(); tone(); $('#boot').remove(); status(); route(); start(); alerts();
+const bar = $('#bar'), hot = globalThis.claude?.hot; // on claude.ai a new version reloads the page; carry over what was being looked at
+const kept = new Promise(r => hot?.ready ? hot.ready(r) : r(hot?.data)); hot?.snapshot?.(() => V);
+load(p => { bar.style.setProperty('--p', p); }).then(() => Promise.race([kept, new Promise(r => setTimeout(r, 800))])).then(d => {
+  if (d) Object.assign(V, d); open(); tone(); $('#boot').remove(); status(); route(); start(); alerts();
 }).catch(e => { console.error(e); fill($('#boot'), h('p', 'The market data did not load. Check the connection and reload.')); });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !globalThis.claude?.use) navigator.serviceWorker.register('sw.js').catch(() => {});

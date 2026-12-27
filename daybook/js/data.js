@@ -39,7 +39,7 @@ export function back(p, i) {
 }
 const diff = (a, now, was) => a.cls === 'rate' ? now - was : now / was - 1;
 export function move(a, p = '1d', i = last()) {
-  if (i >= last()) return diff(a, a.price, p === '1d' ? a.prev : a.d[Math.max(0, back(p, last()))]);
+  if (i >= last()) return diff(a, a.price, p === '1d' ? a.prev : a.ref?.[p] ?? a.d[Math.max(0, back(p, last()))]);
   return diff(a, a.d[i], a.d[Math.max(0, back(p, i))]);
 }
 export const at = (a, i) => i >= last() ? a.price : a.d[i];

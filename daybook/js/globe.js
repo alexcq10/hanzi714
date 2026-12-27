@@ -32,6 +32,15 @@ void main(){vec3 q=m*p;float l=dot(p,sun);float day=smoothstep(-.12,.3,l),tw=exp
  gl_Position=vec4(c+q.xy*s,q.z>0.?0.:2.,1.);gl_PointSize=z*mix(.55,1.,q.z);}`;
 const DOT_F = `precision mediump float;varying vec4 k;void main(){float d=length(gl_PointCoord-.5);float a=1.-smoothstep(.34,.5,d);gl_FragColor=k*a;}`;
 
+// Open on the side with the most markets that also has dawn or dusk in view.
+function opening() {
+  const s = sun(Date.now())[1], turn = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180); let best = 0, top = -1;
+  for (let lon = -180; lon < 180; lon += 5) {
+    const seen = D.markets.reduce((q, a) => q + Math.max(0, Math.cos(turn(a.mkt.lon, lon) * R2) - .3), 0), edge = Math.min(turn(s + 90, lon), turn(s - 90, lon)), v = seen * (edge < 40 ? 1 : .45);
+    if (v > top) { top = v; best = lon; }
+  }
+  return best;
+}
 export class Globe {
   constructor(root, { pick, hover, avoid = () => [] }) {
     this.avoid = avoid;
@@ -39,7 +48,7 @@ export class Globe {
     this.gl = document.createElement('canvas'); this.top = document.createElement('canvas');
     this.gl.className = 'globe-gl'; this.top.className = 'globe-top'; this.gl.setAttribute('aria-hidden', 'true'); this.top.setAttribute('aria-hidden', 'true');
     root.append(this.gl, this.top);
-    this.lat = 18; this.lon = sun(Date.now())[1] - 48; // open on the day side, with dawn or dusk in view
+    this.lat = 18; this.lon = opening();
     this.zoom = 1; this.vx = 0; this.period = '1d'; this.day = null; this.time = null; this.sel = null; this.hot = null; this.size = new Map(); this.spin = !calm.matches;
     this.pts = D.markets.map(a => ({ a, v: xyz(a.mkt.lat, a.mkt.lon), h: 0 }));
     this.init(); this.input();
@@ -65,10 +74,11 @@ export class Globe {
     if (!w || !h) return;
     for (const c of [this.gl, this.top]) { c.width = w * r; c.height = h * r; }
     this.w = w; this.h = h; const wide = w > 900;
-    // On wide screens the globe sits right of the headline and between it and the panel; on phones it fills the width.
-    this.R0 = wide ? Math.min(h * .365, w * .228) : Math.min(w, h) * .4; this.cx = wide ? w * .535 : w / 2; this.cy = wide ? h * .47 : h * .5;
-    const o = this.root.getBoundingClientRect(); // text on the stage that labels must not cover
-    this.keep = wide ? this.avoid().map(e => { const b = e.getBoundingClientRect(); return [b.left - o.left - 10, b.top - o.top - 6, b.right - o.left + 10, b.bottom - o.top + 6]; }) : [];
+    // On wide screens the globe fills the gap between the headline and the ranking list; on phones it fills the width.
+    const o = this.root.getBoundingClientRect(), box = wide ? this.avoid().map(e => { const b = e.getBoundingClientRect(); return [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]; }) : [];
+    if (wide) { const from = box[0][2] - 30, to = box.at(-1)[0] - 34; this.R0 = Math.min(h * .365, w * .228, (to - from) / 2); this.cx = Math.min(w * .535, to - this.R0); this.cy = h * .47; }
+    else { this.R0 = Math.min(w, h) * .4; this.cx = w / 2; this.cy = h * .5; }
+    this.keep = box.map(b => [b[0] - 10, b[1] - 6, b[2] + 10, b[3] + 6]); // text on the stage that labels must not cover
   }
   get R() { return this.R0 * this.zoom; }
   matrix() { // columns-major for GLSL; world to view

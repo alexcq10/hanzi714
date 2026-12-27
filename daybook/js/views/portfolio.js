@@ -79,7 +79,7 @@ export function portfolio(root) {
     } }, 'Replace holdings with this'), h('button.btn.ghost', { type: 'button', async onclick() { try { await navigator.clipboard.writeText(ta.value); toast('Copied.'); } catch { ta.select(); toast('Select the text and copy it.'); } } }, 'Copy')));
   }
   draw();
-  offs.push(on('store', p => { if (p !== 'watch') draw(); }), on('tick', () => { if (editing || root.querySelector('input:focus')) { setNet(total(last())); return; } draw(); }));
+  offs.push(on('store', p => { if (p === 'watch' || (p === 'all' && editing)) return; draw(); }), on('tick', () => { if (editing || root.querySelector('input:focus')) { setNet(total(last())); return; } draw(); }));
   return () => { cancelAnimationFrame(anim); offs.forEach(f => f()); };
 }
 export { dir };

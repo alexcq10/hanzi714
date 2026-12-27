@@ -86,7 +86,7 @@ export function world(root) {
     globe?.set({ time: V.time }); const w = sess.clientWidth; if (sessLine && w) sessLine.setAttribute('transform', `translate(${clamp(v / 24 * w, 1, w - 1)},0)`);
     const ids = new Set(open.map(a => a.id)); for (const g of sess.querySelectorAll('.ses')) g.classList.toggle('open', ids.has(g.dataset.id));
     const next = D.markets.map(a => [nextFlip(a.mkt, t), a]).filter(([q]) => q).sort((a, b) => a[0] - b[0])[0], when = V.time == null ? 'Right now' : `At ${hh(v)} on ${words[d.getDay()]}`;
-    openText.textContent = open.length ? `${when}, ${open.length} of ${D.markets.length} exchanges are open: ${list(open.slice(0, 5).map(a => a.mkt.city))}${open.length > 5 ? ` and ${open.length - 5} more` : ''}.` : `${when}, every exchange here is closed. ${next[1].mkt.city} opens next, in ${span(next[0])}. Crypto trades on.`;
+    openText.textContent = open.length ? `${when}, ${open.length} of ${D.markets.length} exchanges ${open.length === 1 ? 'is' : 'are'} open: ${list(open.slice(0, 5).map(a => a.mkt.city))}${open.length > 5 ? ` and ${open.length - 5} more` : ''}.` : `${when}, every exchange here is closed. ${next[1].mkt.city} opens next, in ${span(next[0])}. Crypto trades on.`;
     if (V.sel) paintSide();
   }
   function paintSide() {
@@ -112,7 +112,7 @@ export function world(root) {
     h1.textContent = `${rose} of ${r.length} markets rose`;
     const when = i >= last() ? (p === '1d' ? 'at the latest close' : PERIOD_TEXT[p]) : p === '1d' ? 'on ' + date(D.days[i], 'wy') : periodText(p, i) + ' to ' + date(D.days[i], 'y');
     fill(sub, `Weighted equally, world stocks ${avg >= 0 ? 'gained' : 'lost'} ${pct(Math.abs(avg)).replace('+', '')} ${when}. `, so.length > 1 && [h('b', so[0][0].mkt.city), ' led at ' + pct(so[0][1], 1) + '; ', h('b', so.at(-1)[0].mkt.city), ' was weakest at ' + pct(so.at(-1)[1], 1) + '.']);
-    globe.set({ period: p, day: V.day }); dayIn.value = i; dayBox.pos?.(i); dayLab.textContent = i >= last() ? 'Latest' : date(D.days[i], 'wy'); dayIn.setAttribute('aria-valuetext', dayLab.textContent); per.set(p);
+    globe.set({ period: p, day: V.day }); dayIn.value = i; dayBox.pos?.(i); dayLab.textContent = i >= last() ? 'Latest, ' + date(D.days[i], 'wy') : date(D.days[i], 'wy'); dayIn.setAttribute('aria-valuetext', dayLab.textContent); per.set(p);
     if (!full && i % 3) return; paintSide();
     fill(strip, TILES.map(A).filter(Boolean).map(a => h('button.tile', { type: 'button', onclick: () => openAsset(a) }, h('span', a.cls === 'fx' || a.cls === 'rate' ? a.sym.replace('US10Y', 'US 10-year yield') : a.id === 'vnq' ? 'US real estate fund' : a.name), h('strong', price(a, at(a, i))), delta(a, move(a, p, i)), spark(a.d.slice(Math.max(0, i - 60), i + 1), 120, 30, 'fit'))));
     if (!full) return;
