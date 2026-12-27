@@ -1,7 +1,7 @@
 // Loads the snapshot, keeps current prices, and answers "how much did X move over period P as of day i?"
 import { date, ymd } from './util.js';
 
-export const D = { list: [], by: new Map(), days: [], weeks: [], meta: {}, property: null, rates: null, live: new Map() };
+export const D = { hours: {}, list: [], by: new Map(), days: [], meta: {}, property: null, rates: null, live: new Map() };
 const bus = new EventTarget();
 export const on = (t, f) => { const g = e => f(e.detail); bus.addEventListener(t, g); return () => bus.removeEventListener(t, g); };
 export const emit = (t, d) => bus.dispatchEvent(new CustomEvent(t, { detail: d }));
@@ -14,20 +14,20 @@ export const periodText = (p, i = last()) => p === '1y' && i < last() ? 'since '
 
 const get = async f => { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
 export async function load(step) {
-  let n = 0; const names = ['meta.json', 'assets.json', 'property.json', 'rates.json', 'land.json'];
-  const [meta, list, property, rates, land] = await Promise.all(names.map(f => get(f).then(v => (step(++n / names.length), v))));
-  Object.assign(D, { meta, days: meta.days, weeks: meta.weeks, list, property, rates, land });
+  let n = 0; const names = ['meta.json', 'assets.json', 'property.json', 'rates.json', 'land.json', 'hours.json'];
+  const [meta, list, property, rates, land, hours] = await Promise.all(names.map(f => get(f).then(v => (step(++n / names.length), v))));
+  Object.assign(D, { meta, days: meta.days, list, property, rates, land, hours });
   for (const a of list) {
     a.raw = a.d; // null means that market did not trade that day
     let last = a.d.find(v => v != null); a.d = a.d.map(v => (last = v ?? last));
-    last = a.w.find(v => v != null); a.w = a.w.map(v => (last = v ?? last));
     a.snap = { price: a.price, prev: a.prev };
     D.by.set(a.id, a);
   }
-  D.markets = list.filter(a => a.mkt?.city);
+  D.markets = list.filter(a => a.mkt?.city); for (const a of D.markets) a.mkt.cal = hours[a.id];
 }
 export const A = id => D.by.get(id);
 export const last = () => D.days.length - 1;
+export const asOf = a => D.days[a.raw.findLastIndex(v => v != null)] ?? D.days.at(-1); // the last day this market traded
 
 // Index of the comparison day for a period ending on day i.
 export function back(p, i) {
@@ -82,10 +82,25 @@ export function setPrice(id, p, prev, src) {
 /* exchange clocks */
 const fmts = new Map();
 export function zoned(tz, t) {
-  if (!fmts.has(tz)) fmts.set(tz, new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }));
+  if (!fmts.has(tz)) fmts.set(tz, new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }));
   const o = {}; for (const p of fmts.get(tz).formatToParts(t)) o[p.type] = p.value;
-  return { day: 'Sun Mon Tue Wed Thu Fri Sat'.split(' ').indexOf(o.weekday), h: +o.hour + o.minute / 60, text: o.hour.padStart(2, '0') + ':' + o.minute };
+  return { day: 'Sun Mon Tue Wed Thu Fri Sat'.split(' ').indexOf(o.weekday), h: +o.hour + o.minute / 60, on: `${o.year}-${o.month}-${o.day}`, text: o.hour.padStart(2, '0') + ':' + o.minute };
 }
-export function isOpen(m, t = Date.now()) { const z = zoned(m.tz, t); return m.days.includes(z.day) && m.hours.some(([a, b]) => z.h >= a && z.h < b); }
-export function nextFlip(m, t = Date.now()) { const o = isOpen(m, t); for (let k = 1; k < 7 * 96; k++) if (isOpen(m, t + k * 9e5) !== o) { let q = t + (k - 1) * 9e5; while (isOpen(m, q) === o) q += 6e4; return q - t; } return null; }
+// The sessions an exchange really keeps on one of its own dates: none on weekends and holidays, cut short on half days.
+export function sessionsOn(m, z) {
+  if (!m.days.includes(z.day) || m.cal?.shut[z.on] != null) return [];
+  const cut = m.cal?.part[z.on]; return cut ? m.hours.map(([a, b]) => [Math.max(a, cut[0]), Math.min(b, cut[1])]).filter(([a, b]) => b > a) : m.hours;
+}
+export const holiday = (m, t = Date.now()) => { const z = zoned(m.tz, t), n = m.cal?.shut[z.on]; return n != null && m.days.includes(z.day) ? n || 'a public holiday' : null; };
+export function isOpen(m, t = Date.now()) { const z = zoned(m.tz, t); return sessionsOn(m, z).some(([a, b]) => z.h >= a && z.h < b); }
+// Time until the exchange next opens or closes. Skips a day at a time, so long holidays cost nothing.
+export function nextFlip(m, t = Date.now()) {
+  let q = t; const open = isOpen(m, t);
+  for (let k = 0; k < 30; k++) {
+    const z = zoned(m.tz, q), S = sessionsOn(m, z), hit = open ? S.find(([a, b]) => z.h >= a && z.h < b)?.[1] : S.find(([a]) => a > z.h || (k && a === z.h))?.[0];
+    if (hit != null) return q - q % 6e4 + Math.round((hit - z.h) * 60) * 6e4 - t;
+    q += Math.max(1, Math.round((24 - z.h) * 60)) * 6e4;
+  }
+  return null;
+}
 export const span = ms => { const m = Math.round(ms / 6e4), d = Math.floor(m / 1440), H = Math.floor(m % 1440 / 60); return d ? `${d}d ${H}h` : H ? `${H}h ${m % 60}m` : `${m}m`; };

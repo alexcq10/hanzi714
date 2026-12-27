@@ -1,5 +1,5 @@
 import { $, chg, clamp, compact, date, delta, dir, fill, h, icon, num, pct, price, seg, spark, toast } from '../util.js';
-import { A, CLASSES, D, PERIODS, bars, corr, last, move, on, vol } from '../data.js';
+import { A, CLASSES, D, PERIODS, asOf, bars, corr, last, move, on, vol } from '../data.js';
 import { S, edit, uid } from '../store.js';
 import { V, go, openAsset } from '../state.js';
 import { PriceChart, RANGES, STUDIES } from '../chart.js';
@@ -12,7 +12,7 @@ export function asset(root, id) {
   if (!a) { root.append(h('section.band.first', h('h1', 'That market is not tracked here'), h('p.lede2', h('a', { href: '#markets' }, 'See everything that is')))); return () => {}; }
   const offs = []; let chart, others = [], dead = false;
   const now = h('div.quote'), read = h('div.readout'), box = h('div.chartbox', h('p.muted.load', 'Loading price history…')), cmp = h('div.legend'), stats = h('div.facts'), side = h('div.asides');
-  const quote = () => fill(now, h('strong', price(a)), delta(a, move(a, '1d')), h('span.muted', D.live.has(a.id) ? (a.cls === 'crypto' ? 'over 24 hours, live from ' : 'latest from ') + D.live.get(a.id).src : 'on the day'));
+  const quote = () => fill(now, h('strong', price(a)), delta(a, move(a, '1d')), h('span.muted', D.live.has(a.id) ? (a.cls === 'crypto' ? 'over 24 hours, live from ' : 'latest from ') + D.live.get(a.id).src : a.cls === 'crypto' ? 'on the day' : 'on ' + date(asOf(a), 'w')));
   const upd = o => { Object.assign(prefs, o); chart?.set(o); };
 
   const alertIn = h('input', { type: 'number', id: 'a-alert', step: 'any', min: 0, placeholder: price(a).replace(/[^0-9.]/g, ''), 'aria-label': 'Alert price' });

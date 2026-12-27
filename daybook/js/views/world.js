@@ -1,5 +1,5 @@
 import { $, calm, chg, clamp, css, date, delta, dir, fill, h, icon, lerp, onSize, pct, price, s, seg, spark, tip, untip } from '../util.js';
-import { A, D, PERIODS, PERIOD_TEXT, at, periodText, corr, isOpen, last, move, nextFlip, on, span, zoned } from '../data.js';
+import { A, D, PERIODS, PERIOD_TEXT, at, periodText, corr, holiday, isOpen, last, move, nextFlip, on, sessionsOn, span, zoned } from '../data.js';
 import { V, openAsset } from '../state.js';
 import { toggleWatch, watching } from '../store.js';
 import { Globe, sun } from '../globe.js';
@@ -28,6 +28,7 @@ function lanes(S) {
   return rows.length;
 }
 const hh = t => String(Math.floor(t % 24)).padStart(2, '0') + ':' + String(Math.floor(t % 1 * 60 + 1e-6)).padStart(2, '0');
+const forHoliday = (m, t) => { const n = holiday(m, t); return n ? ' for ' + n : ''; };
 const hourNow = () => { const d = new Date(V.time ?? Date.now()); return d.getHours() + d.getMinutes() / 60; };
 // Dragging the hour on a weekend looks at the next trading day, when there is something to see.
 function setHour(v) { const d = new Date(); if (d.getDay() % 6 === 0) d.setDate(d.getDate() + (d.getDay() === 6 ? 2 : 1)); d.setHours(0, Math.round(v * 60), 0, 0); V.time = d.getTime(); }
@@ -37,7 +38,7 @@ export function world(root) {
   const composite = [1]; for (let i = 1; i < D.days.length; i++) composite.push(composite[i - 1] * (1 + D.markets.reduce((q, a) => q + a.d[i] / a.d[i - 1] - 1, 0) / D.markets.length));
   const SES = sessions(), LANES = lanes(SES);
 
-  const h1 = h('h1'), sub = h('p.lede'), side = h('div.side'), gl = h('div.globe'), strip = h('div.strip'), movers = h('div.movers'), openText = h('p.lede2');
+  const h1 = h('h1'), sub = h('p.lede'), side = h('div.side'), gl = h('div.globe'), strip = h('div.strip'), movers = h('div.movers'), openText = h('p.lede2'), shutText = h('p.fine');
   const per = seg('Period', PERIODS, V.period, v => { V.period = v; paint(true); });
 
   /* day scrubber */
@@ -61,9 +62,9 @@ export function world(root) {
         h('div.scrub', h('div.scrub-in', h('div.scrub-h', h('label', { for: 'w-hour' }, 'Turn the clock'), nowBtn, hourLab), h('div.rail', hourBox, hourIn))))),
     h('section.band', h('h2.sr', 'Across the markets'), strip),
     h('section.band.alt', h('div.head', h('h2', 'Biggest moves'), h('p', 'Stocks, crypto, listed property and commodities.')), movers),
-    h('section.band', h('div.head', h('h2', 'The trading day never quite ends'), openText), h('div.sessbox', sess, sessIn), h('p.fine', 'Regular hours in your time zone. Public holidays are not included.')));
+    h('section.band', h('div.head', h('h2', 'The trading day never quite ends'), openText), h('div.sessbox', sess, sessIn), shutText));
 
-  globe = new Globe(gl, { pick: a => { V.sel = a?.id ?? null; globe.set({ sel: V.sel }); if (a) globe.fly(a); paintSide(); }, hover: (p, e) => p ? tip(e.clientX, e.clientY, p.a.mkt.city, [[null, chg(p.a, p.mv), periodText(V.period, day())], [null, price(p.a, at(p.a, day())), p.a.name]], isOpen(p.a.mkt, V.time ?? Date.now()) ? 'Trading' : 'Closed') : untip(), avoid: () => [h1, sub, per, side] });
+  globe = new Globe(gl, { pick: a => { V.sel = a?.id ?? null; globe.set({ sel: V.sel }); if (a) globe.fly(a); paintSide(); }, hover: (p, e) => p ? tip(e.clientX, e.clientY, p.a.mkt.city, [[null, chg(p.a, p.mv), periodText(V.period, day())], [null, price(p.a, at(p.a, day())), p.a.name]], isOpen(p.a.mkt, V.time ?? Date.now()) ? 'Trading' : 'Closed' + forHoliday(p.a.mkt, V.time ?? Date.now())) : untip(), avoid: () => [h1, sub, per, side] });
   globe.set({ sel: V.sel, period: V.period, day: V.day, time: V.time });
   const zoom = k => globe.set({ zoom: clamp(globe.zoom * k, .8, 2.6) });
   $('.stage', root).append(h('div.zoom', h('button.round', { type: 'button', 'aria-label': 'Zoom in', onclick: () => zoom(1.25) }, icon('plus')), h('button.round', { type: 'button', 'aria-label': 'Zoom out', onclick: () => zoom(.8) }, icon('minus'))));
@@ -75,12 +76,31 @@ export function world(root) {
     const rh = 27, H = LANES * rh + 26, every = w < 560 ? 6 : 3;
     fill(sess, s('svg', { width: w, height: H, 'aria-hidden': 'true' },
       Array.from({ length: 24 / every + 1 }, (_, k) => k * every).map(t => [s('line', { x1: clamp(t / 24 * w, .5, w - .5), x2: clamp(t / 24 * w, .5, w - .5), y1: 22, y2: H, stroke: 'var(--line)' }), s('text', { x: clamp(t / 24 * w, 0, w), y: 12, 'text-anchor': t === 0 ? 'start' : t === 24 ? 'end' : 'middle', class: 'ax' }, hh(t === 24 ? 0 : t))]),
-      SES.map(z => { const y = 26 + z.lane * rh, g = s('g', { class: 'ses', 'data-id': z.a.id }, z.parts.map(([a, b]) => s('rect', { x: a / 24 * w + 1, y, width: Math.max(2, (b - a) / 24 * w - 2), height: rh - 5, rx: 4 }))); const [a, b] = [...z.spans].sort((p, q) => q[1] - q[0] - p[1] + p[0])[0], room = (b - a) / 24 * w, name = z.a.mkt.city; if (room > name.length * 7.2 + 14) g.append(s('text', { x: a / 24 * w + 9, y: y + rh / 2 + 2 }, name)); return g; }),
+      SES.map(z => { const y = 26 + z.lane * rh, g = s('g', { class: 'ses', 'data-id': z.a.id }, z.parts.map(([a, b]) => s('rect', { x: a / 24 * w + 1, y, width: Math.max(2, (b - a) / 24 * w - 2), height: rh - 5, rx: 4, 'data-a': a, 'data-b': b }))); const [a, b] = [...z.spans].sort((p, q) => q[1] - q[0] - p[1] + p[0])[0], room = (b - a) / 24 * w, name = z.a.mkt.city; if (room > name.length * 7.2 + 14) g.append(s('text', { x: a / 24 * w + 9, y: y + rh / 2 + 2 }, name)); return g; }),
       sessLine = s('g', {}, s('line', { y1: 18, y2: H, stroke: 'var(--ink)', 'stroke-width': 2 }))));
-    paintHour();
+    shown = ''; paintHour();
   }));
 
+  // The bars show one day: the one picked with the slider, today, or at a weekend the next weekday. Holidays fade out and half days shrink.
+  let shown;
+  function paintDay() {
+    const d = new Date(V.time ?? Date.now()); if (d.getDay() % 6 === 0) d.setDate(d.getDate() + (d.getDay() === 6 ? 2 : 1)); d.setHours(0, 0, 0, 0);
+    if (shown === d.getTime()) return; shown = d.getTime(); const w = sess.clientWidth, off = [], short = [], late = [];
+    for (const g of sess.querySelectorAll('.ses')) {
+      const a = A(g.dataset.id), m = a.mkt; let any = 0;
+      for (const r of g.querySelectorAll('rect')) {
+        const p = +r.dataset.a, q = +r.dataset.b, z = zoned(m.tz, shown + (p + q) / 2 * 36e5), S = sessionsOn(m, z), shift = z.h - (p + q) / 2, x = Math.max(p, (S[0]?.[0] ?? 0) - shift), y = Math.min(q, (S.at(-1)?.[1] ?? 0) - shift), on = y > x + .01;
+        r.classList.toggle('off', !on); r.setAttribute('x', (on ? x : p) / 24 * w + 1); r.setAttribute('width', Math.max(2, ((on ? y : q) - (on ? x : p)) / 24 * w - 2)); any ||= on;
+        const cut = m.cal?.part[z.on]; if (!on && holiday(m, shown + (p + q) / 2 * 36e5) && !off.includes(a)) off.push(a); if (cut && on) { if (cut[1] < m.hours.at(-1)[1] - .1 && !short.includes(a)) short.push(a); if (cut[0] > m.hours[0][0] + .1 && !late.includes(a)) late.push(a); }
+      }
+      g.classList.toggle('off', !any);
+    }
+    const names = l => list(l.map(a => a.mkt.city)), on = words[d.getDay()] + ' ' + date(Math.round((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5));
+    const say = [off.length && `Closed for a holiday: ${names(off)}.`, short.length && `Closing early: ${names(short)}.`, late.length && `Opening late: ${names(late)}.`].filter(Boolean);
+    shutText.textContent = `${on}, in your time zone. ` + (say.join(' ') || 'No public holidays or half days.');
+  }
   function paintHour() {
+    paintDay();
     const v = hourNow(), t = V.time ?? Date.now(), d = new Date(t), open = D.markets.filter(a => isOpen(a.mkt, t));
     hourIn.value = sessIn.value = v; hourBox.pos?.(v); nowBtn.hidden = V.time == null; hourLab.textContent = words[d.getDay()].slice(0, 3) + ' ' + hh(v); hourIn.setAttribute('aria-valuetext', hourLab.textContent + ', ' + open.length + ' exchanges open');
     globe?.set({ time: V.time }); const w = sess.clientWidth; if (sessLine && w) sessLine.setAttribute('transform', `translate(${clamp(v / 24 * w, 1, w - 1)},0)`);
@@ -97,7 +117,7 @@ export function world(root) {
         h('div.panel-h', h('button.icon', { type: 'button', 'aria-label': 'Back to all markets', onclick() { V.sel = null; globe.set({ sel: null, spin: !calm.matches }); paintSide(); } }, icon('back')), h('h2', a.mkt.city), starBtn(a)),
         h('p.muted', a.name), h('div.big', price(a, at(a, i))), delta(a, move(a, p, i)), h('span.muted', ' ' + periodText(p, i)),
         spark(a.d.slice(0, i + 1), 236, 46, 'wide'),
-        h('p', h('b', o ? 'Trading' : 'Closed'), ` at ${zoned(a.mkt.tz, t).text} local time`, nx ? `. ${o ? 'Closes' : 'Opens'} in ${span(nx)}.` : '.'),
+        h('p', h('b', o ? 'Trading' : 'Closed' + forHoliday(a.mkt, t)), ` at ${zoned(a.mkt.tz, t).text} local time`, nx ? `. ${o ? 'Closes' : 'Opens'} in ${span(nx)}.` : '.'),
         h('h3', 'Moves most with'), h('ul.bars', peers.map(([b, c]) => h('li', h('button', { type: 'button', onclick: () => { V.sel = b.id; globe.set({ sel: b.id }); globe.fly(b); paintSide(); } }, h('span', b.mkt.city), h('i', { style: { '--w': clamp(c, 0, 1) * 100 + '%' } }), h('em', c.toFixed(2)))))),
         h('p.fine', 'Correlation of daily returns over the past year. 1 means in step.'),
         h('button.btn', { type: 'button', onclick: () => openAsset(a) }, 'Open the chart')));

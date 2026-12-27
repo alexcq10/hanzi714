@@ -23,11 +23,12 @@ export function property(root) {
       for (let k = 0; k < cells; k++) win.push(s('rect', { x: x + 7 + (k % cols) * gw + gw * .16, y: y + 10 + Math.floor(k / cols) * gh, width: gw * .68, height: gh * .6, rx: 1, fill: on.has(k) ? '#ffd9b8' : '#1a0f1f', opacity: on.has(k) ? .95 : .55 }));
       const show = e => tip(e.clientX ?? x, e.clientY ?? 200, m.name, [[null, money(m.value), 'typical home'], [null, money(m.rent), 'typical rent a month'], [null, signed(m.yoy, 1) + '%', 'home value, past year']]);
       const pick = () => { V.metro = m.name; drawSky(sky.clientWidth); paintMetro(true); };
-      g.append(s('g', { class: 'tower' + (sel ? ' sel' : ''), tabindex: 0, role: 'button', 'aria-pressed': String(sel), 'aria-label': `${m.name}: typical home ${money(m.value)}, rent ${money(m.rent)} a month, value ${signed(m.yoy, 1)}% in a year`, onclick: pick, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }, onpointermove: show, onpointerleave: untip },
+      const tag = V.skyline === 'yield' ? num(yieldOf(m) * 100, 1) + '%' : V.skyline === 'yoy' ? signed(m.yoy, 1) + '%' : '$' + num(m.value / 1000, 0) + 'K';
+      g.append(s('g', { class: 'tower' + (sel ? ' sel' : ''), tabindex: 0, role: 'button', 'aria-pressed': String(sel), 'aria-label': `${tag} ${m.name}: typical home ${money(m.value)}, rent ${money(m.rent)} a month, value ${signed(m.yoy, 1)}% in a year`, onclick: pick, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }, onpointermove: show, onpointerleave: untip },
         s('rect', { x: i * slot, y: 0, width: slot, height: H, fill: 'transparent' }),
         s('path', { d: `M${x + bw} ${y}l${d} ${-d * .6}V${base - d * .6}L${x + bw} ${base}Z`, fill: '#150b19' }), s('path', { d: `M${x} ${y}l${d} ${-d * .6}h${bw}l${-d} ${d * .6}Z`, fill: '#5a3a5e' }), s('rect', { x, y, width: bw, height: hh, fill: 'url(#face)' }), win,
         s('line', { x1: x + bw / 2 + d / 2, x2: x + bw / 2 + d / 2, y1: y - d * .3, y2: y - d * .3 - 22, stroke: '#8f7aa8', 'stroke-width': 1.5 }), s('circle', { cx: x + bw / 2 + d / 2, cy: y - d * .3 - 24, r: 9, fill: c, opacity: .22 }), s('circle', { cx: x + bw / 2 + d / 2, cy: y - d * .3 - 24, r: 4, fill: c }),
-        s('text', { x: x + bw / 2 + d / 2, y: y - d * .3 - 42, class: 'tv' }, V.skyline === 'yield' ? num(yieldOf(m) * 100, 1) + '%' : V.skyline === 'yoy' ? signed(m.yoy, 1) + '%' : '$' + num(m.value / 1000, 0) + 'K'), s('text', { x: x + bw / 2 + d / 2, y: base + 27, class: 'tn' }, m.name)));
+        s('text', { x: x + bw / 2 + d / 2, y: y - d * .3 - 42, class: 'tv' }, tag + ' '), s('text', { x: x + bw / 2 + d / 2, y: base + 27, class: 'tn' }, m.name)));
     });
     g.append(s('rect', { y: base, width: W, height: 2, fill: '#8f7aa8' })); fill(sky, g);
   };

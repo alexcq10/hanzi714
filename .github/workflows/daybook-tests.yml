@@ -1,0 +1,31 @@
+# Clicks through Daybook in a real browser whenever it changes on a branch.
+name: Daybook tests
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['daybook/**', '.github/workflows/daybook-tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daybook-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BROWSER_CHANNEL: chrome
+      NODE_PATH: /tmp/pw/node_modules
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm install --silent --no-audit --no-fund --prefix /tmp/pw playwright@1.63.0
+      - run: node daybook/tests/run.mjs

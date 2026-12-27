@@ -1,11 +1,15 @@
 #!/usr/bin/env node
-// Rebuilds daybook/data from public feeds:  node daybook/tools/refresh.mjs
+// Rebuilds daybook/data from public feeds:  node daybook/tools/refresh.mjs [folder to write] [folder with the last set]
 // Prices: Yahoo Finance chart API. Crypto market caps: CoinGecko. No keys needed.
+// Safe to run unattended: a market that fails, or comes back looking wrong, keeps what was saved last time, and
+// if fewer than 80% load nothing is written at all.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { universe } from './universe.mjs';
 import { assemble } from './assemble.mjs';
 import { fileURLToPath } from 'node:url';
 
-const out = process.argv[2] || fileURLToPath(new URL('../data', import.meta.url));
+const home = fileURLToPath(new URL('../data', import.meta.url)), out = process.argv[2] || home, saved = process.argv[3] || home;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function json(url, tries = 4) {
   for (let k = 0; ; k++) {
@@ -54,7 +58,28 @@ async function ownClose(sym, m, today) {
   return null;
 }
 
-const raw = {}, failed = [];
+// What was saved last time, in the same shape a fresh download has.
+function previous() {
+  if (!existsSync(join(saved, 'assets.json'))) return {};
+  const read = f => JSON.parse(readFileSync(join(saved, f), 'utf8')), shards = {}, was = {};
+  for (const a of read('assets.json')) {
+    const o = (shards[a.shard] ??= read(`ohlc-${a.shard}.json`))[a.id]; if (!o?.d) continue;
+    const copy = structuredClone(o); for (const x of Object.values(copy)) if (x.v) x.v = x.v.map(v => v * 1000);
+    was[a.id] = { ...copy, price: a.price, prev: a.prev, at: a.at, cap: a.cap, capEst: a.capEst, ref: a.ref };
+  }
+  return was;
+}
+// Catches a broken answer from the feed. A real jump passes the next day, once it is in the feed's own history.
+function wrong(r, was) {
+  const { c, t } = r.d;
+  if (!(r.price > 0) && r.price !== 0) return 'no price';
+  if (c.length < 30 || c.some(v => !isFinite(v))) return 'gaps in the history';
+  if (was && c.length < was.d.c.length * .6) return `history shrank from ${was.d.c.length} to ${c.length} days`;
+  if (was && t.at(-1) < was.d.t.at(-1)) return 'older than what is saved';
+  const jump = Math.abs(r.price) / Math.abs(r.prev || r.price); if (jump > 3 || jump < 1 / 3) return `price went from ${r.prev} to ${r.price} in a day`;
+}
+
+const raw = {}, failed = [], was = previous();
 const queue = [...universe];
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let a; (a = queue.shift());) {
@@ -65,6 +90,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
       const price = d.m.regularMarketPrice != null ? d.m.regularMarketPrice / (d.m.currency === 'USX' ? 100 : 1) : D.c.at(-1), today = day(d.m.regularMarketTime, d.m.gmtoffset);
       const own = a.cls === 'commodity' ? await ownClose(a.y, d.m, today) : null;
       raw[a.id] = { d: D, w: bars(w), i: I && { t: I.t, c: I.c }, price, prev: own ?? (D.t.at(-1) >= today ? D.c.at(-2) : D.c.at(-1)), at: d.m.regularMarketTime, split };
+      const bad = wrong(raw[a.id], was[a.id]); if (bad) { delete raw[a.id]; throw new Error(bad); }
       process.stdout.write('.');
     } catch (e) { failed.push(`${a.y}: ${e.message}`); process.stdout.write('x'); }
     await wait(150);
@@ -73,10 +99,15 @@ await Promise.all(Array.from({ length: 4 }, async () => {
 try {
   const ids = universe.filter(a => a.cg);
   const list = await json('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=' + ids.map(a => a.cg).join(','));
-  for (const c of list) { const a = ids.find(x => x.cg === c.id); if (raw[a.id]) raw[a.id].cap = c.market_cap; }
+  for (const c of list) { const a = ids.find(x => x.cg === c.id); if (raw[a.id] && c.market_cap > 0) raw[a.id].cap = c.market_cap; }
 } catch (e) { failed.push('CoinGecko: ' + e.message); }
+for (const a of universe) if (a.cg && raw[a.id] && !raw[a.id].cap && was[a.id]) raw[a.id].cap = was[a.id].cap * raw[a.id].price / was[a.id].price;
 
 if (Object.keys(raw).length < universe.length * 0.8) { console.error('\nToo few series came back; data left as it was.\n' + failed.join('\n')); process.exit(1); }
-const recs = assemble(raw, universe, out, { source: 'Yahoo Finance, CoinGecko', made: Math.floor(Date.now() / 1000) });
+// A market that failed keeps its last price for up to three weeks, then it goes.
+const now = Math.floor(Date.now() / 864e5), held = universe.filter(a => !raw[a.id] && was[a.id]?.d.t.at(-1) > now - 21);
+for (const a of held) raw[a.id] = was[a.id];
+const recs = assemble(raw, universe, out, { source: 'Yahoo Finance, CoinGecko', made: Math.floor(Date.now() / 1000), held: held.map(a => a.name) });
 console.log(`\n${recs.length} series written to ${out}`);
+if (held.length) console.log('Kept from last time: ' + held.map(a => a.name).join(', '));
 if (failed.length) console.log('Failed:\n' + failed.join('\n'));

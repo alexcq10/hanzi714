@@ -96,7 +96,7 @@ const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 export const mix = (a, b, t) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(lerp(v, y[i], clamp(t, 0, 1))).toString(16).padStart(2, '0')).join(''); };
 export const alpha = (c, a) => { const [r, g, b] = hex(c); return `rgba(${r},${g},${b},${a})`; };
 // Diverging scale: neutral plum in the middle, gain and loss at the ends.
-export const heat = (v, span) => { const t = clamp(Math.abs(v) / span, 0, 1) ** .8; return mix(css('--mid'), css(v >= 0 ? '--up' : '--down'), t); };
+export const heat = (v, span) => { const t = clamp(Math.abs(v) / span, 0, 1) ** .8; return mix(css('--mid'), css(v >= 0 ? '--up-fill' : '--down-fill'), t); };
 
 // One message at a time, so an Undo button always belongs to the latest edit. Alerts stay beside it.
 export function toast(msg, act, keep) {

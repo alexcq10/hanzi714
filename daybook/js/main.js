@@ -24,8 +24,9 @@ function tone() { document.documentElement.dataset.tone = S.prefs.tone; }
 
 function status() {
   const el = $('#fresh'), last = D.days.at(-1);
-  if (D.meta.simulated) { fill(el, h('i.warn'), 'Random test data'); return; }
-  const n = D.live.size; fill(el, h('i' + (live.on ? '.on' : '')), live.on && n ? h('span', 'Crypto live', h('small', ' · closes to ' + date(last))) : h('span', 'Closes to ' + date(last, 'y')));
+  const n = D.live.size, age = Math.floor((Date.now() / 1000 - D.meta.made) / 86400);
+  if (age > 4) { fill(el, h('i.warn'), h('span', 'Closes to ' + date(last), h('small', ` · ${age} days old`))); return; }
+  fill(el, h('i' + (live.on ? '.on' : '')), live.on && n ? h('span', 'Crypto live', h('small', ' · closes to ' + date(last))) : h('span', 'Closes to ' + date(last, 'y')));
 }
 let dlg;
 function settings() {
@@ -34,7 +35,7 @@ function settings() {
   dlg = h('dialog.set', { onclick(e) { if (e.target === dlg) dlg.close(); } }, h('div.set-h', h('h2', 'Settings'), h('button.icon', { type: 'button', 'aria-label': 'Close', onclick: () => dlg.close() }, icon('x'))),
     h('fieldset', h('legend', 'Colours'), tones.map(([v, l]) => h('label.opt', h('input', { type: 'radio', name: 'tone', id: 't-' + v, value: v, checked: S.prefs.tone === v, onchange() { edit('prefs', p => { p.tone = v; }); tone(); here = ''; route(); } }), h('span.sw', { 'data-tone': v }, h('i.u'), h('i.d')), l)), h('p.fine', 'Teal and rose stay apart for colour-blind readers. In China, Japan and Korea, red usually means up.')),
     !own && h('fieldset', h('legend', 'Live US stock prices'), h('p.fine', 'Crypto refreshes by itself. Stocks need a free key from ', h('a', { href: 'https://finnhub.io/register', target: '_blank', rel: 'noopener' }, 'finnhub.io'), '. It stays in this browser.'), key),
-    h('fieldset', h('legend', 'About the numbers'), h('p.fine', `Prices gathered ${made} from ${D.meta.source}: ${D.meta.count} markets, with two years of daily and ten years of weekly history.`), D.meta.missing?.length ? h('p.fine', 'Did not load: ' + D.meta.missing.join(', ') + '.') : null, h('p.fine', 'House prices, rents, mortgage and policy rates carry their own source beside them. Coastlines: Natural Earth. Nothing here is investment advice.'), h('p.fine', `Your holdings, watchlist and alerts are saved in ${S.where}.`)),
+    h('fieldset', h('legend', 'About the numbers'), h('p.fine', `Prices gathered ${made} from ${D.meta.source}: ${D.meta.count} markets, with two years of daily and ten years of weekly history.`), D.meta.held?.length ? h('p.fine', 'Did not load this time, so an earlier price is shown: ' + D.meta.held.join(', ') + '.') : null, D.meta.missing?.length ? h('p.fine', 'Did not load: ' + D.meta.missing.join(', ') + '.') : null, h('p.fine', 'House prices, rents, mortgage and policy rates carry their own source beside them. Coastlines: Natural Earth. Nothing here is investment advice.'), h('p.fine', `Your holdings, watchlist and alerts are saved in ${S.where}.`)),
     h('p.keys', [['/', 'Search'], ['1–5', 'Pages'], ['Ctrl Z', 'Undo an edit']].map(([k, l]) => h('span', h('kbd', k), l))));
   document.body.append(dlg); dlg.showModal();
 }
@@ -49,6 +50,8 @@ addEventListener('keydown', e => {
   if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { if (undoLast()) { e.preventDefault(); toast('Undone.'); } return; }
   if (e.metaKey || e.ctrlKey) return; const k = Object.keys(VIEWS)[+e.key - 1]; if (k) go(k);
 });
+// A tab left open learns when a newer set of closes is out.
+if (!globalThis.claude?.use) setInterval(async () => { if (document.hidden || !D.meta.made) return; try { const m = await (await fetch('data/meta.json', { cache: 'no-cache' })).json(); if (m.made > D.meta.made) { D.meta.made = m.made; toast('New closing prices are in.', { label: 'Show', run: () => location.reload() }, true); } } catch {} }, 18e5);
 on('busy', () => toast('Still loading what you saved. Try again in a moment.'));
 on('live', status); on('store', p => { if (p === 'all') tone(); });
 on('alert', ({ q, a }) => { edit('alerts', w => { const z = w.find(x => x.id === q.id); if (z) z.hit = true; }); toast(`${a.name} ${q.dir === 'up' ? 'rose to' : 'fell to'} ${price(a, q.at)}.`, { label: 'Open', run: () => openAsset(a) }, true); });
@@ -59,5 +62,5 @@ load(p => { bar.style.setProperty('--p', p); }).then(() => Promise.race([kept, n
   if (d) Object.assign(V, d); open(); tone(); $('#boot').remove(); status(); route(); start(); alerts();
 }).catch(e => { console.error(e); fill($('#boot'), h('p', 'The market data did not load. Check the connection and reload.')); });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !globalThis.claude?.use) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !globalThis.claude?.use) navigator.serviceWorker.register('sw.js').catch(() => {});
 export { V, emit };

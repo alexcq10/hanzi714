@@ -1,19 +1,80 @@
+# Gathers new closing prices for Daybook every evening, after New York closes, and puts them on the site.
+# To run it by hand: Actions > Daybook prices > Run workflow. To stop it: the same page, "..." > Disable workflow.
 name: Daybook prices
 
 on:
-  push:
+  schedule:
+    - cron: '17 22 * * *'
+  workflow_dispatch:
+  push: # a change to the tools gets a trial run that saves nothing
     branches-ignore: [main]
     paths: ['daybook/tools/**', '.github/workflows/daybook-prices.yml']
 
 permissions:
   contents: read
 
+concurrency:
+  group: daybook-prices-${{ github.ref }}
+
 jobs:
-  gather:
+  gather: # downloads and tests; cannot change anything
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      NEW: ${{ github.workspace }}/new
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node daybook/tools/refresh.mjs "$RUNNER_TEMP/new" && ls -la "$RUNNER_TEMP/new"
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Prices
+        run: node daybook/tools/refresh.mjs "$NEW"
+      - name: Exchange holidays
+        run: |
+          python3 -m venv /tmp/py && /tmp/py/bin/pip -q install exchange_calendars && /tmp/py/bin/python daybook/tools/hours.py "$NEW/hours.json" ||
+          { rm -f "$NEW/hours.json"; echo "::warning::Exchange holidays did not refresh; the saved dates stay."; }
+      - name: Open every page and chart with the new prices
+        env:
+          DAYBOOK_DATA: ${{ github.workspace }}/new
+          BROWSER_CHANNEL: chrome
+          NODE_PATH: /tmp/pw/node_modules
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+        run: |
+          npm install --silent --no-audit --no-fund --prefix /tmp/pw playwright@1.63.0
+          node daybook/tests/run.mjs pages-phone pages-desktop every-chart
+      - uses: actions/upload-artifact@v7
+        with: { name: prices, path: new, if-no-files-found: error, retention-days: 5 }
+
+  save: # checks the files, commits them and waits until the site shows them
+    needs: gather
+    if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: prices, path: '${{ runner.temp }}/new' }
+      - run: node daybook/tools/save.mjs "$RUNNER_TEMP/new"
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add daybook/data
+          git commit -q -m "Daybook prices, $(date -u +'%-d %B %Y')"
+          for n in 1 2 3; do git push && exit 0; sleep $((n * 5)); git pull --rebase; done; exit 1
+      - name: Build the site and wait for the new prices
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub does not rebuild Pages for a commit made by a workflow, so ask for it.
+          build() { gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq .status || echo "A build may already be running."; }
+          made=$(jq .made daybook/data/meta.json); url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/daybook/data/meta.json"
+          build
+          for n in $(seq 1 40); do
+            [ "$(curl -fsS "$url?$made-$n" | jq .made)" = "$made" ] && { echo "Live at ${url%data/meta.json}"; exit 0; }
+            [ "$n" = 20 ] && build; sleep 15
+          done
+          echo "::error::The prices are saved, but the site is still showing the old ones after ten minutes."; exit 1

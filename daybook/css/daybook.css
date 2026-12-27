@@ -1,13 +1,16 @@
 /* One plum night palette in every theme; colour on data means up or down, or names a series. */
+@font-face{font-family:Inter;src:url(../fonts/inter-latin.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;src:url(../fonts/inter-latin-ext.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Inter Tight";src:url(../fonts/inter-tight-latin.woff2) format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root,:root[data-theme=light],:root[data-theme=dark]{
   color-scheme:dark;
   --bg:#1a0f1f;--panel:#231529;--raise:#2e1d36;--line:#33223b;--line2:#5b4467;--ink:#fbf4fa;--dusk:#ac98c2;--rose:#ff8fa3;--mid:#43304c;
-  --up:#12a5ae;--down:#f0647f;--up-hi:#4fd3da;--down-hi:#ff93a8;
+  --up:#12a5ae;--down:#f0647f;--up-hi:#4fd3da;--down-hi:#ff93a8;--up-fill:#0d828a;--down-fill:#c64863; /* -fill sits behind white text */
   --s1:#9887ef;--s2:#d28e05;--s3:#338ced;--s4:#e76624;--s5:#00a888;
   --gut:max(4vw,16px)}
-:root[data-tone=rose],[data-tone=rose]{--up:#f0647f;--down:#12a5ae;--up-hi:#ff93a8;--down-hi:#4fd3da}
-:root[data-tone=green],[data-tone=green]{--up:#2fa15a;--down:#e5484d;--up-hi:#5fd08a;--down-hi:#ff8a8a}
-[data-tone=teal]{--up:#12a5ae;--down:#f0647f;--up-hi:#4fd3da;--down-hi:#ff93a8}
+:root[data-tone=rose],[data-tone=rose]{--up:#f0647f;--down:#12a5ae;--up-hi:#ff93a8;--down-hi:#4fd3da;--up-fill:#c64863;--down-fill:#0d828a}
+:root[data-tone=green],[data-tone=green]{--up:#2fa15a;--down:#e5484d;--up-hi:#5fd08a;--down-hi:#ff8a8a;--up-fill:#23834a;--down-fill:#d23a40}
+[data-tone=teal]{--up:#12a5ae;--down:#f0647f;--up-hi:#4fd3da;--down-hi:#ff93a8;--up-fill:#0d828a;--down-fill:#c64863}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -76,7 +79,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;m
 .strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:34px 40px}
 .tile{display:block;border-radius:8px}.tile:hover{background:var(--raise);box-shadow:0 0 0 10px var(--raise)}.tile>span:first-child{display:block;font-size:14px;color:var(--dusk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile strong{display:block;font:400 25px/1.25 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em}.tile .delta{font-size:14px}
 .movers{display:grid;grid-template-columns:1fr 1fr;gap:12px clamp(28px,5vw,80px)}.movers h3{font-size:15px;margin-top:0}
-.ax{font-size:12px;fill:var(--dusk)}.ses rect{fill:var(--raise);transition:fill .2s}.ses text{font-size:13px;fill:var(--dusk)}.ses.open rect{fill:var(--ink)}.ses.open text{fill:var(--bg);font-weight:500}
+.ax{font-size:12px;fill:var(--dusk)}.ses rect{fill:var(--raise);transition:fill .2s}.ses text{font-size:13px;fill:var(--dusk)}.ses rect.off{fill:none;stroke:var(--line);stroke-dasharray:3 4}.ses.off text{opacity:.75}.ses.open rect{fill:var(--ink)}.ses.open text{fill:var(--bg);font-weight:500}
 .sess{min-height:200px}
 
 /* markets */
