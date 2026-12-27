@@ -1,0 +1,19 @@
+name: Daybook prices
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['daybook/tools/**', '.github/workflows/daybook-prices.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  gather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node daybook/tools/refresh.mjs "$RUNNER_TEMP/new" && ls -la "$RUNNER_TEMP/new"
