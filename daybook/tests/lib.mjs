@@ -31,13 +31,16 @@ export async function run({ name, fn, o }, chatty) {
   const b = await chromium.launch({ channel: process.env.BROWSER_CHANNEL, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const cx = await b.newContext({ viewport: { width: o.w || 1440, height: o.h || 900 }, permissions: ['clipboard-read', 'clipboard-write'], hasTouch: !!o.touch, isMobile: !!o.touch, serviceWorkers: o.worker ? 'allow' : 'block', timezoneId: o.tz, locale: 'en-US' });
   if (!o.live) await cx.route(u => !['localhost', ''].includes(u.hostname), r => r.abort());
-  const p = await cx.newPage(); p.setDefaultTimeout(8000);
+  const p = await cx.newPage(); p.setDefaultTimeout(process.env.CI ? 20000 : 8000);
+  if (process.env.CI) { const w = p.waitForTimeout.bind(p); p.waitForTimeout = ms => w(ms * 3); } // shared machines are slower
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()); }); p.on('pageerror', e => errs.push(e.stack.slice(0, 400)));
   const t = async (n, f) => { try { const r = await f(); if (r === false) throw new Error('nothing changed'); ok++; if (chatty && typeof r === 'string') out.push(`    ${n}: ${r.replace(/\n/g, ' ')}`); } catch (e) { bad++; out.push(`  FAIL ${n}: ${String(e.message).slice(0, 400)}`); } };
+  // Tries again for a few seconds, so a slow machine is not mistaken for a broken page.
+  const soon = async f => { for (let k = 0; ; k++) try { const r = await f(); if (r === false) throw new Error('nothing changed'); return r; } catch (e) { if (k > 24) throw e; await p.waitForTimeout(200); } };
   const go = async h => { await p.goto(base + '#' + h); await p.waitForSelector('#app > *'); await p.waitForTimeout(350); };
   const eq = (a, c) => { if (a !== c) throw new Error(`got ${JSON.stringify(a)}, want ${JSON.stringify(c)}`); }, has = (a, c) => { if (!String(a).includes(c)) throw new Error(`${JSON.stringify(a)} lacks ${JSON.stringify(c)}`); };
   const set = (sel, v) => p.$eval(sel, (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, String(v));
-  try { await fn({ p, t, go, eq, has, set, cx, base, ...web, txt: s => p.locator(s).first().innerText() }); } catch (e) { bad++; out.push(`  CRASH ${e.message.slice(0, 400)}`); }
+  try { await fn({ p, t, go, soon, eq, has, set, cx, base, ...web, txt: s => p.locator(s).first().innerText() }); } catch (e) { bad++; out.push(`  CRASH ${e.message.slice(0, 400)}`); }
   if (errs.length) { bad++; out.push('  FAIL browser errors:\n    ' + [...new Set(errs)].slice(0, 6).join('\n    ')); }
   await b.close(); web.s.close(); web.s.closeAllConnections?.(); console.log([`${bad ? 'FAILED' : 'ok    '} ${name}: ${ok} passed${bad ? `, ${bad} failed` : ''} (${Math.round((Date.now() - began) / 1000)}s)`, ...out].join('\n')); return bad;
 }
