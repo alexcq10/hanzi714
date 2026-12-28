@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rough Draft</title>
+<meta name="claude:search" content="Rough Draft is a realistic 3D paper-toss game. Crumple a page of a terrible novel and flick it across a sunlit study into a blue recycling bin while a desk fan pushes it off course. Includes a chapter run with three misses, a daily set of ten throws, a practice room with fan and distance controls, unlockable papers and slow-motion replays.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1b1d1e">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game" aria-label="Rough Draft">
+  <canvas id="c" tabindex="0" aria-label="The study. Touch the page to crumple it, then flick towards the bin."></canvas>
+  <div id="ui"></div>
+  <div id="load" role="status"><div class="slip"><h1>Rough Draft</h1><p id="lt">Finding a clean sheet</p><div class="bar"><i id="lb"></i></div></div></div>
+  <div id="say" class="sr" aria-live="polite"></div>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
