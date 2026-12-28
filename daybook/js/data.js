@@ -14,9 +14,9 @@ export const periodText = (p, i = last()) => p === '1y' && i < last() ? 'since '
 
 const get = async f => { const r = await fetch('data/' + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); };
 export async function load(step) {
-  let n = 0; const names = ['meta.json', 'assets.json', 'property.json', 'rates.json', 'land.json', 'hours.json'];
-  const [meta, list, property, rates, land, hours] = await Promise.all(names.map(f => get(f).then(v => (step(++n / names.length), v))));
-  Object.assign(D, { meta, days: meta.days, list, property, rates, land, hours });
+  let n = 0; const names = ['meta.json', 'assets.json', 'property.json', 'rates.json', 'land.json', 'hours.json', 'curve.json'];
+  const [meta, list, property, rates, land, hours, curve] = await Promise.all(names.map(f => get(f).then(v => (step(++n / names.length), v))));
+  Object.assign(D, { meta, days: meta.days, list, property, rates, land, hours, curve });
   for (const a of list) {
     a.raw = a.d; // null means that market did not trade that day
     let last = a.d.find(v => v != null); a.d = a.d.map(v => (last = v ?? last));

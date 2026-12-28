@@ -29,6 +29,8 @@ jobs:
         with: { node-version: 24 }
       - name: Prices
         run: node daybook/tools/refresh.mjs "$NEW"
+      - name: Treasury yields, mortgage rates, home values
+        run: node daybook/tools/official.mjs "$NEW"
       - name: Exchange holidays
         run: |
           python3 -m venv /tmp/py && /tmp/py/bin/pip -q install exchange_calendars && /tmp/py/bin/python daybook/tools/hours.py "$NEW/hours.json" ||

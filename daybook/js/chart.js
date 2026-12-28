@@ -129,6 +129,7 @@ export function lineChart(root, get, o = {}) {
   c.addEventListener('pointermove', e => { if (st) { const b = c.getBoundingClientRect(); show(near(e.clientX - b.left), e.clientX, e.clientY); } });
   c.addEventListener('pointerleave', off); c.addEventListener('blur', off);
   c.addEventListener('keydown', e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!k || !st) return; e.preventDefault(); e.stopPropagation(); const i = clamp((hot ?? st.n) + k, 0, st.n - 1), b = c.getBoundingClientRect(); show(i, b.left + st.X(i), b.top + 60); });
+  if (o.pick) { c.style.cursor = 'pointer'; c.addEventListener('click', e => { if (st) o.pick(near(e.clientX - c.getBoundingClientRect().left)); }); }
   const stop = onSize(root, n => { w = n; draw(); });
   return { draw, stop, el: c };
 }
