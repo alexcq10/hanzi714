@@ -51,7 +51,7 @@ export async function makeRenderer(canvas,A,q){ // A: everything loaded
       const binM=M.tr(bp,s.bin.q||null);add_('bin',binM);if(s.vac)add_('vac',M.tr(s.vac.p,Q.axis([0,1,0],s.vac.yaw||0)));
       for(const f of s.fans){if(f.stool)add_('stool',M.tr([f.base[0],0,f.base[2]]));add_('fanbase',M.tr(f.base,Q.axis([0,1,0],f.face)));const hm=M.tr(f.hub,f.q);add_('fanhead',hm);add_('blades',M.tr(f.hub,Q.mul(f.q,Q.axis([0,0,1],f.spin))),{f,blade:1})}
       // instances
-      let nb=0;for(const k of kinds)k.n=0;for(const b of s.balls){const k=kinds[b.kind];if(k.n>=48)continue;k.data.set([b.vp[0],b.vp[1],b.vp[2],b.s||1,...b.q,b.page,0,b.deep||0,nearK(b.vp)],k.n*12);k.n++;if(b.blob&&nb<64){blobs.d.set([b.vp[0],b.fy+.0022,b.vp[2],b.blob],nb*4);nb++}}
+      let nb=0;for(const k of kinds)k.n=0;for(const b of s.balls){const k=kinds[b.kind];if(k.n>=48)continue;k.data.set([b.vp[0],b.vp[1],b.vp[2],b.s||1,...b.q,b.page,0,b.deep||0,Math.max(nearK(b.vp),b.lit||0)],k.n*12);k.n++;if(b.blob&&nb<64){blobs.d.set([b.vp[0],b.fy+.0022,b.vp[2],b.blob],nb*4);nb++}}
       for(const k of kinds)if(k.n){gl.bindBuffer(gl.ARRAY_BUFFER,k.ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,k.data,0,k.n*12)}
       // ── shadows ──
       gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);

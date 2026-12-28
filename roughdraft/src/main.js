@@ -19,10 +19,10 @@ async function boot(){
   const set=async(k,a,b,c)=>R.addSet(k,light[k],await pic(a),await pic(b),new Uint16Array(c));await set('day',raw['lm_day.jpg'],raw['env_day.jpg'],raw['probe_day.bin']);
   const G=makeGame(R,save,ui);ui.attach(G);window.RD={R,G,ui,save,opt:()=>O};
   // ── how much to draw ──
-  const TIER={high:{msaa:4,dof:1,beam:1,refl:1,px:2.0},mid:{msaa:4,dof:1,beam:0,refl:1,px:1.5},low:{msaa:2,dof:0,beam:0,refl:0,px:1.15}},ladder=[['high',1],['high',.85],['mid',1],['mid',.85],['low',1],['low',.8]];let rung=clamp(save.d.rung|0,0,ladder.length-1),O;const from=rung;
+  const TIER={high:{msaa:4,dof:1,beam:1,refl:1,px:2.0},mid:{msaa:4,dof:1,beam:0,refl:1,px:1.5},low:{msaa:2,dof:0,beam:0,refl:0,px:1.15}},ladder=[['high',1],['high',.85],['mid',1],['mid',.85],['low',1],['low',.8]];let rung=clamp((save.d.rung|0)-1,0,ladder.length-1),O;const from=rung;
   const pick=()=>{const g=save.d.gfx,[t,s]=g==='auto'?ladder[rung]:[g,1];O={...TIER[t],s,t}};ui.apply=()=>{pick();A.volume(save.d.vol)};if(Qp.get('q')&&TIER[Qp.get('q')])save.d.gfx=Qp.get('q');pick();
   const px=()=>{const r=root.getBoundingClientRect(),m=Math.min(window.devicePixelRatio||1,O.px)*O.s,k=Math.min(1,Math.sqrt(3.0e6/Math.max(1,r.width*r.height*m*m)));return[Math.max(16,Math.round(r.width*m*k)),Math.max(16,Math.round(r.height*m*k))]};
-  let last=0,hid=false,avg=.016,held=0,capped=0,raf=0,err=0;const note=()=>{save.d.rung=rung;save.put();pick()};const T=Qp.has('still');
+  let last=0,hid=false,avg=.016,held=-2,capped=0,raf=0,err=0;const note=()=>{save.d.rung=rung;save.put();pick()};const T=Qp.has('still');
   const frame=t=>{raf=requestAnimationFrame(frame);if(hid)return;const raw=(t-last)/1000||.016,dt=Math.min(.1,raw);last=t;try{G.step(Math.min(dt,.05));const s=G.scene(Math.min(dt,.05)),[w,h]=px();if(!T)R.frame(s,w,h,O)}catch(e){console.error(e);if(++err>3){cancelAnimationFrame(raf);stop('The fan has tripped the fuse','Something went wrong with the picture. Reloading usually fixes it.')}return}
     // ease off if the phone is working too hard. If easing off changes nothing at all, the screen itself is capped at thirty, so put it back
     if(raw<.5)avg+=(raw-avg)*(1-Math.exp(-raw/1.1));held+=raw;

@@ -91,9 +91,10 @@ export function makeGame(R,save,ui){
   function flick(vx,vy,sp,p){const from=hero.p,o=project(from),rim=project([bin.p[0],bin.p[1]+P.BIN.h,bin.p[2]]);const ratio=clamp(vx/-vy,-1.6,1.6),sx=o[0]+ratio*(o[1]-rim[1]);
     // follow the flick across the screen to the bin's distance
     const perPx=(()=>{const a=project([bin.p[0]+.5,bin.p[1]+P.BIN.h,bin.p[2]]);return .5/Math.max(1,a[0]-rim[0])})(),X=clamp(bin.p[0]+(sx-rim[0])*perPx,-2,2);
+    if(!save.d.thrown)ideal=clamp(sp,480,3600); // whatever comes naturally the first time is the right strength
     const e=Math.log(sp/ideal),dz=.20,k=Math.sign(e)*Math.max(0,Math.abs(e)-dz),F=clamp(Math.exp(.62*k),.55,1.9);
     // everyone flicks at their own speed; learn it when the air is not asking for more
-    if(!g.fans.some(f=>Math.abs(f.dir[2])>.6)){ideal=clamp(mix(ideal,sp,g.thrown<4?.30:.10),650,3600);save.d.flick=ideal}
+    if(!g.fans.some(f=>Math.abs(f.dir[2])>.6)){ideal=clamp(mix(ideal,sp,save.d.thrown<4?.30:.10),480,3600);save.d.flick=ideal}
     const s=p.s,m=s[s.length>>1],a=s[0],bow=m?((m[0]-a[0])*-vy+(m[1]-a[1])*vx)/Math.max(200,Math.hypot(vx,vy))/60:0;lastV={X,F,sp,e};toss(X,F,clamp(bow,-1,1))}
   // ── dust and ribbons: the wind, made visible ──
   function dust(){if(mot.length)return;for(let i=0;i<R.NM;i++)mot.push({p:[rnd(-2.2,2),rnd(.1,2.3),rnd(-4.9,-.9)],v:[0,0,0],s:rnd(.0011,.0028),k:rnd(.35,1),l:rnd(0,8),sd:rnd(0,99)})}
@@ -144,7 +145,7 @@ export function makeGame(R,save,ui){
   const low=(b)=>{let m=0;const mt=Q.mat(b.q);for(const h of R.kinds[b.kind].hull){const y=mt[1]*h[0]+mt[4]*h[1]+mt[7]*h[2];if(y<m)m=y}return-m};
   const ribK=[[.62,.045,.03],[.75,.70,.58],[.05,.20,.42]].flat();
   function scene(dt){camera(dt);dustStep(g.paused?0:Math.min(dt,.05)*g.scale);if(!g.paused)ribStep(dt*g.scale);const balls=[];
-    const put=(b,p,q)=>{const deep=b.inBin?clamp((bin.p[1]+P.BIN.h-p[1])/P.BIN.h):0;let y=p[1],fl=0;if(!b.inBin){if(b.low==null||!b.asleep)b.low=low({q,kind:b.kind});const base=p[1]<.12?0:p[1]>.74&&p[1]<.86&&Math.abs(p[0])<.95&&p[2]>-.82?.762:-1;if(base>=0){y=Math.max(y,base+b.low-.002);fl=base}else fl=-1}balls.push({vp:[p[0],y,p[2]],q,kind:b.kind,page:b.page,deep,fy:fl,blob:fl>=0&&!b.inBin?clamp(1-(p[1]-fl-.02)/.09):0})};
+    const put=(b,p,q)=>{const deep=b.inBin?clamp((bin.p[1]+P.BIN.h-p[1])/P.BIN.h):0;let y=p[1],fl=0;if(!b.inBin){if(b.low==null||!b.asleep)b.low=low({q,kind:b.kind});const base=p[1]<.12?0:p[1]>.74&&p[1]<.86&&Math.abs(p[0])<.95&&p[2]>-.82?.762:-1;if(base>=0){y=Math.max(y,base+b.low-.002);fl=base}else fl=-1}if(b===g.ball&&!b.done)b.lit=1;else if(b.lit)b.lit=Math.max(0,b.lit-.04);balls.push({vp:[p[0],y,p[2]],lit:(b.lit||(replay&&!b.inBin?1:0))*({night:2.0,dusk:.8}[g.set]||.25),q,kind:b.kind,page:b.page,deep,fy:fl,blob:fl>=0&&!b.inBin?clamp(1-(p[1]-fl-.02)/.09):0})};
     let H=null;const moving=[];
     if(replay){const b=replay.r.b;put({kind:b.kind,page:b.page,inBin:replay.p&&replay.p[1]<bin.p[1]+.3&&Math.hypot(replay.p[0]-bin.p[0],replay.p[2]-bin.p[2])<.15},replay.p||replay.r.f[0].p,replay.q||replay.r.f[0].q);if(replay.p)moving.push(replay.p)}
     else for(const b of g.balls){if(b===g.ball&&b.morph!=null){H={kind:b.kind,page:-1,frame:smooth(.02,1,clamp(b.morph))*(R.frames-1),flat:1-smooth(0,.16,clamp(b.morph)),p:b.p,q:b.q,s:1,curl:[0,0,0,0]};continue}put(b,b.p,b.q);if(b===g.ball&&!b.inBin)moving.push(b.p)}
