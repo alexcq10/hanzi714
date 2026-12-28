@@ -1,0 +1,19 @@
+{
+  "asOf": "21 December 2026",
+  "banks": [
+    { "bank": "Banco Central do Brasil", "place": "Brazil", "ccy": "BRL", "rate": 13.75, "move": -0.25, "when": "Sep 2026", "url": "https://www.suno.com.br/noticias/copom-mantem-selic-dezembro-2026/" },
+    { "bank": "Reserve Bank of India", "place": "India", "ccy": "INR", "rate": 6.0, "move": 0.5, "when": "Dec 2026", "url": "https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64220" },
+    { "bank": "Reserve Bank of Australia", "place": "Australia", "ccy": "AUD", "rate": 4.85, "move": 0.25, "when": "Five rises in 2026", "url": "https://interestratedecision.com/central-bank-rates/" },
+    { "bank": "Norges Bank", "place": "Norway", "ccy": "NOK", "rate": 4.5, "move": 0.25, "when": "Sep 2026", "url": "https://interestratedecision.com/calendar/" },
+    { "bank": "Federal Reserve", "place": "United States", "ccy": "USD", "rate": 4.25, "low": 4.0, "move": 0.25, "when": "Dec 2026", "url": "https://maseconomics.com/fed-interest-rate-decision-december-2026/" },
+    { "bank": "Bank of England", "place": "United Kingdom", "ccy": "GBP", "rate": 4.0, "move": null, "when": "Held Dec 2026", "url": "https://interestratedecision.com/central-bank-rates/" },
+    { "bank": "Bank of Korea", "place": "South Korea", "ccy": "KRW", "rate": 3.25, "move": 0.25, "when": "Nov 2026", "url": "https://www.centralbanking.com/central-banks/monetary-policy/monetary-policy-decisions/7978076/bok-hikes-rates-and-indicates-tightening-will-continue" },
+    { "bank": "People's Bank of China", "place": "China", "ccy": "CNY", "rate": 3.0, "move": null, "when": "Held since Jun 2025", "note": "One-year loan prime rate", "url": "https://www.globaltimes.cn/page/202612/1376618.shtml" },
+    { "bank": "Reserve Bank of New Zealand", "place": "New Zealand", "ccy": "NZD", "rate": 3.0, "move": 0.25, "when": "Dec 2026", "url": "https://interestratedecision.com/calendar/" },
+    { "bank": "European Central Bank", "place": "Euro area", "ccy": "EUR", "rate": 2.75, "move": 0.25, "when": "Dec 2026", "note": "Deposit rate", "url": "https://www.tmgm.com/en-eu/analysis/market-insight/morning-brief-2026-12-17" },
+    { "bank": "Bank of Canada", "place": "Canada", "ccy": "CAD", "rate": 2.75, "move": 0.25, "when": "Dec 2026", "url": "https://interestratedecision.com/central-bank-rates/" },
+    { "bank": "Riksbank", "place": "Sweden", "ccy": "SEK", "rate": 2.0, "move": 0.25, "when": "Nov 2026", "url": "https://interestratedecision.com/calendar/" },
+    { "bank": "Bank of Japan", "place": "Japan", "ccy": "JPY", "rate": 1.5, "move": 0.25, "when": "Dec 2026", "url": "https://www.tmgm.com/en-eu/analysis/market-insight/morning-brief-2026-12-17" },
+    { "bank": "Swiss National Bank", "place": "Switzerland", "ccy": "CHF", "rate": 0.0, "move": null, "when": "Held Dec 2026", "url": "https://interestratedecision.com/central-bank-rates/" }
+  ]
+}

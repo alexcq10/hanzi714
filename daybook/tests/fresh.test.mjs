@@ -1,0 +1,9 @@
+// What the page says when prices are old, held over from an earlier day, or replaced while it is open.
+import { suite } from './lib.mjs';
+suite('fresh', async ({ p, cx, swap, t, go, has, txt, eq }) => {
+  const meta = (f, hours) => x => { const m = JSON.parse(x); m.made = Math.floor(Date.now() / 1000 - hours * 3600); return JSON.stringify({ ...m, ...f }); };
+  await t('says when prices are old', async () => { swap.set('data/meta.json', meta({}, 24 * 9 + 2)); await go('world'); has(await txt('#fresh'), '9 days old'); });
+  await t('names prices held over', async () => { swap.set('data/meta.json', meta({ held: ['Apple'] }, 1)); await p.reload(); await p.waitForSelector('#app > *'); await p.click('#set'); has(await txt('dialog.set'), 'an earlier price is shown: Apple'); await p.keyboard.press('Escape'); });
+  await t('dates a market that last traded earlier', async () => { let day; swap.set('data/assets.json', x => { const l = JSON.parse(x), a = l.find(q => q.id === 'aapl'), n = a.d.length; a.d.fill(null, n - 4); a.d[n - 5] = a.price; return JSON.stringify(l); }); await go('asset-aapl'); await p.reload(); await p.waitForSelector('.quote'); day = await p.evaluate(async () => { const { D } = await import('./js/data.js'), { date } = await import('./js/util.js'); return date(D.days.at(-5), 'w'); }); has(await txt('.quote'), 'on ' + day); return day; });
+  await t('offers newer closes to an open tab', async () => { await p.goto('about:blank'); await cx.clock.install(); swap.delete('data/assets.json'); swap.set('data/meta.json', meta({}, 5)); await go('portfolio'); swap.set('data/meta.json', meta({}, 0)); await cx.clock.fastForward(31 * 6e4); await p.waitForSelector('#toast button'); has(await txt('#toast'), 'New closing prices are in'); await p.click('#toast button'); await p.waitForSelector('#app > *'); eq(await p.locator('#toast .toast').count(), 0); });
+});
