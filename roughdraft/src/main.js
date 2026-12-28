@@ -8,15 +8,17 @@ const stop=(t,p)=>{const l=$('load');l.classList.remove('off');l.querySelector('
 // ── loading, counted in bytes that have really arrived ──
 const BASE=new URL('../assets/',import.meta.url).href,LATER=['dusk','night'];
 async function grab(n,on){for(let k=0;;k++)try{const r=await fetch(BASE+n);if(!r.ok)throw new Error(n+' '+r.status);if(!r.body||!r.body.getReader){const b=await r.arrayBuffer();on(b.byteLength);return b}const rd=r.body.getReader(),c=[];let t=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);t+=value.length;on(value.length)}const o=new Uint8Array(t);let q=0;for(const x of c){o.set(x,q);q+=x.length}return o.buffer}catch(e){if(k>1)throw e;await new Promise(r=>setTimeout(r,400*(k+1)))}}
+// numbers travel as text, because plain binary files are not served to everyone
+const unpack=b=>{const s=atob(JSON.parse(new TextDecoder().decode(b))),o=new Uint8Array(s.length);for(let i=0;i<s.length;i++)o[i]=s.charCodeAt(i);return o.buffer};
 const pic=b=>createImageBitmap(new Blob([b]),{premultiplyAlpha:'none',colorSpaceConversion:'none'}).catch(()=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(new Blob([b]))}));
 const IMG=['oak','oak_n','walnut','walnut_n','wall_n','cork','cork_n','atlas','crease','street','street2','sun','soft'];
 async function boot(){
-  const man=JSON.parse(new TextDecoder().decode(await grab('files.json',()=>{})));let got=0;const need=['models.bin','models.json','light.json','lut.png',...IMG.map(n=>n+'.jpg'),'lm_day.jpg','env_day.jpg','probe_day.bin'],all=need.reduce((a,n)=>a+(man[n]||0),0),on=b=>{got+=b;const p=Math.min(1,got/all);$('lb').style.width=p*100+'%';$('lt').textContent=p<1?`Finding a clean sheet, ${Math.round(p*100)}%`:'Plugging in the fan'};
+  const man=JSON.parse(new TextDecoder().decode(await grab('files.json',()=>{})));let got=0;const need=['models.b64.json','models.json','light.json','lut.png',...IMG.map(n=>n+'.jpg'),'lm_day.jpg','env_day.jpg','probe_day.b64.json'],all=need.reduce((a,n)=>a+(man[n]||0),0),on=b=>{got+=b;const p=Math.min(1,got/all);$('lb').style.width=p*100+'%';$('lt').textContent=p<1?`Finding a clean sheet, ${Math.round(p*100)}%`:'Plugging in the fan'};
   const fonts=document.fonts?Promise.all(['400 40px "Special Elite"','700 40px Caveat','400 16px "Courier Prime"','700 16px "Courier Prime"'].map(f=>document.fonts.load(f))).catch(()=>{}):0;
   const raw={};await Promise.all(need.map(async n=>{raw[n]=await grab(n,on)}));const J=n=>JSON.parse(new TextDecoder().decode(raw[n])),light=J('light.json'),img={};await Promise.all([...IMG.map(async n=>{img[n]=await pic(raw[n+'.jpg'])}),(async()=>{img.lut=await pic(raw['lut.png'])})()]);await fonts;
   const low=save.d.gfx==='low'||Qp.has('low');
-  let R=await makeRenderer(cv,{models:J('models.json'),bin:raw['models.bin'],img},{low,occ:low?14:22});if(!R)return stop('Out of paper','This game needs WebGL 2, which this browser does not offer. A recent Chrome, Safari or Edge will do.');R.frames=J('models.json').paper.frames;
-  const set=async(k,a,b,c)=>R.addSet(k,light[k],await pic(a),await pic(b),new Uint16Array(c));await set('day',raw['lm_day.jpg'],raw['env_day.jpg'],raw['probe_day.bin']);
+  let R=await makeRenderer(cv,{models:J('models.json'),bin:unpack(raw['models.b64.json']),img},{low,occ:low?14:22});if(!R)return stop('Out of paper','This game needs WebGL 2, which this browser does not offer. A recent Chrome, Safari or Edge will do.');R.frames=J('models.json').paper.frames;
+  const set=async(k,a,b,c)=>R.addSet(k,light[k],await pic(a),await pic(b),new Uint16Array(unpack(c)));await set('day',raw['lm_day.jpg'],raw['env_day.jpg'],raw['probe_day.b64.json']);
   const G=makeGame(R,save,ui);ui.attach(G);window.RD={R,G,ui,save,opt:()=>O};
   // ── how much to draw ──
   const TIER={high:{msaa:4,dof:1,beam:1,refl:1,px:2.0},mid:{msaa:4,dof:1,beam:0,refl:1,px:1.5},low:{msaa:2,dof:0,beam:0,refl:0,px:1.15}},ladder=[['high',1],['high',.85],['mid',1],['mid',.85],['low',1],['low',.8]];let rung=clamp((save.d.rung|0)-1,0,ladder.length-1),O;const from=rung;
@@ -35,6 +37,6 @@ async function boot(){
   document.addEventListener('visibilitychange',()=>{hid=document.hidden;if(hid){ui.pause();A.pause(true)}else{last=performance.now();A.pause(false)}});
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(raf);stop('Lost the light','The picture was dropped by the browser. Reload to carry on; your progress is saved.')});
   // the evening and the night arrive while you play the afternoon
-  for(const k of LATER)try{const[a,b,c]=await Promise.all([grab(`lm_${k}.jpg`,()=>{}),grab(`env_${k}.jpg`,()=>{}),grab(`probe_${k}.bin`,()=>{})]);await set(k,a,b,c)}catch(e){console.warn('light',k,e)}
+  for(const k of LATER)try{const[a,b,c]=await Promise.all([grab(`lm_${k}.jpg`,()=>{}),grab(`env_${k}.jpg`,()=>{}),grab(`probe_${k}.b64.json`,()=>{})]);await set(k,a,b,c)}catch(e){console.warn('light',k,e)}
 }
 boot().catch(e=>{console.error(e);stop('Paper jam','The room did not finish loading. Check the connection and reload.')});
